@@ -37,7 +37,7 @@ flowchart TB
     AUTH["Supabase Auth"]
     STORE[("Storage: raw emails")]
   end
-  FE["React + TypeScript web app"]
+  FE["React + TypeScript + Tailwind v4 web app"]
   U -->|forward| BOT
   BOT --> PARSE
   PARSE --> STORE
@@ -124,7 +124,7 @@ sequenceDiagram
 | Pipeline | orchestrates everything and persists | `backend/app/services/analysis_service.py` |
 | API | REST for the UI | `backend/app/api/analyses.py` |
 | Database | SQLAlchemy models (SQLite / Postgres) | `backend/app/db/` , `supabase/migrations/0001_init.sql` |
-| Web UI | dashboard, detail, settings, login | `frontend/src/` |
+| Web UI | floating collapsible sidebar shell, Recharts dashboard, history, detail, model card, profile, status, login | `frontend/src/` |
 
 ## Deployment view
 ![Deployment](diagrams/fig5_deploy.png)

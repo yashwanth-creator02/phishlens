@@ -1,6 +1,6 @@
 # 13 - Testing and evaluation
 
-## Automated tests (`cd backend && python -m pytest -q`) - 121 passing, 1 skipped
+## Automated tests (`cd backend && python -m pytest -q`) - 144 passing, 1 skipped
 | File | What it proves |
 |---|---|
 | `test_parser.py` | direct / forward-as-attachment / inline-forward parsing; inline forward marks authentication as **missing**; attachment metadata only |
@@ -23,7 +23,7 @@ placeholder model's band as a statement about the deployed service.
 
 | Command | Scope | Result |
 |---|---|---|
-| `cd frontend; npm test` | Vitest + Testing Library across the API client, cases helpers, shell, login, feature table, verification gate | 33 tests in 6 files |
+| `cd frontend; npm test` | Vitest + Testing Library across the API client, case helpers, analytics helpers, theme provider, delta UI primitive, shell, dashboard, history, model card, login, profile, and feature table | 49 tests in 12 files |
 | `cd frontend; npm run build` | type-check plus production bundle | passes |
 | `cd frontend; npm run test:e2e` | Playwright smoke against a dev server | 1 passed; signed-in journey skips without `E2E_EMAIL` / `E2E_PASSWORD` |
 | `cd frontend; npm run test:e2e` with `E2E_BASE_URL` set to the deployment | Playwright smoke against production | 2 passed |

@@ -104,31 +104,36 @@ legitimate bank alert.
 | Path | Purpose |
 |---|---|
 | `src/App.tsx` | Routes, `RequireAuth`, session provider wiring |
-| `src/main.tsx` | Entry point; applies the stored theme before the first paint so there is no flash |
+| `src/main.tsx` | Entry point; applies the stored theme (`.dark` class and `data-theme`) before the first paint so there is no flash |
 | `src/auth.tsx` | Supabase session context |
 | `src/supabase.ts` | Client construction from `VITE_SUPABASE_*`, with this project's public URL and anon key as defaults |
 | `src/api/client.ts` | `apiFetch`: base URL, bearer token, typed errors |
 | `src/types.ts` | Response types shared across pages |
+| `src/lib/utils.ts` | `cn` class-name merge helper (`clsx` + `tailwind-merge`) |
+| `src/lib/theme.tsx` | `ThemeProvider` / `useTheme`: light/dark state, `localStorage` sync, `d` hotkey guarded outside typing targets (`theme.test.tsx`) |
 | `src/lib/cases.ts` | Search, filter, sort, pagination helpers (unit tested) |
+| `src/lib/analytics.ts` | Daily volume, 7-day high-risk rate, and risk-band mix aggregations for Dashboard Recharts (`analytics.test.ts`) |
 | `src/hooks/useForwardingAlias.ts` | Alias endpoint result as a discriminated state: verified, unverified, unconfigured, error |
-| `src/pages/Dashboard.tsx` | Upload, band counters, recent activity list |
-| `src/pages/AnalysisDetail.tsx` | Band bar, verified reasons, SHAP table, features, delete |
-| `src/pages/History.tsx` | Full record list with search, band filter, sort, pagination |
-| `src/pages/Model.tsx` | Active model identity and metrics with the synthetic-data caveat |
+| `src/hooks/use-mobile.ts` | Viewport mobile breakpoint hook for the collapsible sidebar |
+| `src/pages/Dashboard.tsx` | Forwarding bar, `UploadBox`, 4 KPI cards, Recharts analytics (`AnalysesAreaChart`, `HighRiskRateChart`, `RiskMixChart`), `QuickActions`, recent activity (`Dashboard.test.tsx`) |
+| `src/pages/AnalysisDetail.tsx` | Band bar, verified reasons, SHAP table, features, `Dialog` delete confirmation |
+| `src/pages/History.tsx` | Full record list with search, `?band=` query init + band filter, sort, pagination (`History.test.tsx`) |
+| `src/pages/Model.tsx` | Active model identity, thresholds, metrics, out-of-sample table, and multi-model comparison (`Model.test.tsx`) |
 | `src/pages/HowItWorks.tsx` | Pipeline and feature-group explanation |
 | `src/pages/Status.tsx` | Health and model-loaded state |
-| `src/pages/Profile.tsx` | Account identity, forwarding alias behind the verification gate, data-handling notice, trusted-sender baseline, sign out |
-| `src/pages/Profile.test.tsx` | Verification gate states and the data-handling section |
-| `src/pages/Login.tsx` | What the product is, the forwarding domain, and three ways in: email and password, Google, or a guest session |
-| `src/pages/Login.test.tsx` | The forwarding panel, the Google button and the guest button |
-| `src/components/Logo.tsx` | The brand mark: an inline SVG that inherits the text colour, so it themes |
+| `src/pages/Profile.tsx` | Account identity, forwarding alias behind the verification gate, data-handling notice, trusted-sender baseline, sign out (`Profile.test.tsx`) |
+| `src/pages/Login.tsx` | What the product is, the forwarding domain, and three ways in: email and password, Google, or a guest session (`Login.test.tsx`) |
+| `src/pages/NotFound.tsx` | 404 fallback screen |
+| `src/components/Logo.tsx` | The brand mark: an inline SVG that inherits text/primary colours, so it themes |
 | `public/` | The favicon as SVG and as 32/180/512 PNG rasters, plus `samples/` with demo `.eml` fixtures |
-| `src/components/` | `AppShell`, `BandBar`, `ConfirmDialog`, `EvidencePanel`, `FeatureTable`, `ReasonCard`, `RiskBadge`, `SessionExpired`, `Toast`, `UploadBox` |
-| `src/styles.css`, `src/styles/*.css` | Design tokens, shell, report, and status styles |
-| `src/test/setup.ts` | Vitest setup (Testing Library matchers, jsdom cleanup) |
+| `src/components/` | `AppShell`, `AppSidebar`, `AppHeader`, `NavUser`, `SidebarForwardingCard`, `nav-config`, `BandBar`, `ConfirmDialog`, `EvidencePanel`, `FeatureTable`, `ReasonCard`, `RiskBadge`, `SessionExpired`, `Toast`, `UploadBox` |
+| `src/components/ui/` | Shared shadcn-style Radix primitives (`avatar`, `badge`, `breadcrumb`, `button`, `card`, `chart`, `collapsible`, `delta`, `dialog`, `dropdown-menu`, `input`, `item`, `kbd`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `tooltip`) |
+| `src/components/dashboard/` | `DashboardStats`, `AnalysesAreaChart`, `HighRiskRateChart`, `RiskMixChart`, `QuickActions` |
+| `src/styles.css` | Tailwind CSS v4 entry, `oklch` light/dark theme tokens, Geist fonts, and WCAG AA semantic risk tokens |
+| `src/test/setup.ts` | Vitest setup (Testing Library matchers, `ResizeObserver`/`matchMedia` shims, jsdom cleanup) |
 | `e2e/smoke.spec.ts` | Playwright smoke: unauthenticated check plus signed-in journey |
 | `playwright.config.ts` | Chromium project, dev-server boot, `E2E_BASE_URL` support |
-| `vite.config.ts` | Dev proxy to `:8000` (override with `VITE_DEV_API_TARGET`), Vitest config limited to `src/**` |
+| `vite.config.ts` | Dev proxy to `:8000` (override with `VITE_DEV_API_TARGET`), `@/` alias, Tailwind v4 plugin, Vitest config limited to `src/**` |
 | `vercel.json` | Vercel build settings and SPA rewrite |
 | `nginx.conf`, `Dockerfile` | Container build for the compose stack |
 | `.env.example` | `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
@@ -165,7 +170,7 @@ legitimate bank alert.
 | `presentation/` | Review-1 deck and the script that edits it |
 | `datasets/README.md` | Corpus provenance and licensing notes |
 | `original/` | First project idea and early architecture notes |
-| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope design and the task plan it produced; `2026-12-07-multi-model-evaluation-design.md` covers the five-candidate aggregate and the model-card caveat |
+| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope designs and task plans (`2026-12-07-multi-model-evaluation-*`, `2026-12-07-dashboard-redesign-*`) |
 | `demo_training_report_SYNTHETIC.md` | Recorded demo-model training output |
 | `frontend_refinement_report.md` | UI overhaul notes |
 
