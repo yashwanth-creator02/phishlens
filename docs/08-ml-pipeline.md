@@ -50,15 +50,33 @@ phishing / LLM-written messages under known sender identities (spoofed, look-ali
 |---|---|---|
 | Logistic Regression | transparent baseline | class-weight balanced |
 | Random Forest | non-linear ensemble | 300 trees, depth 12 |
+| Extra Trees | randomised trees | 300 trees, leaf 2 |
+| Histogram Gradient Boosting | fast boosted trees | 300 iterations, depth 4, lr 0.08 |
 | XGBoost | boosted trees | 300 trees, depth 4, lr 0.08, positive-class weight |
 | URL-only Random Forest | **"existing approach" baseline** (simplified re-implementation in the spirit of published URL pipelines) | replace with a faithful re-implementation (e.g. Yi et al. 2026) for the final report |
 
-Procedure: group split -> test (25% of groups) / validation (20% of the rest) / fit. Select on validation: highest macro F1 subject to FPR <= 3%,
-tie -> ROC-AUC. **Isotonic calibration** on validation predictions. Report on test: accuracy, precision, recall, F1 (phishing and macro), FPR, ROC-AUC,
-PR-AUC, Brier, confusion matrix; **ablation** (drop one feature group, XGBoost). Output: `models/<tag>/` (+ copy in `models/active/`) and
-`reports/training_report.md|json`. The model file stores the feature-name list; the API refuses to load a model whose features differ from the code (train/serve skew guard).
+Procedure: group split -> fit 70% of groups / validation 10% / test 20%. Shares are counted in groups
+(sender domain, campaign host), so the run prints message shares as well; they differ whenever one
+group is large. Select on validation: highest macro F1 subject to FPR <= 3%, tie -> ROC-AUC.
+**Isotonic calibration** on validation predictions for *every* candidate, not only the selected one.
+Report on test: accuracy, precision, recall, F1 (phishing and macro), FPR, ROC-AUC, PR-AUC, Brier,
+confusion matrix, for each candidate, for the aggregate, and for the selected model; **ablation**
+(drop one feature group, XGBoost). Output: `models/<tag>/` (plus `members/` holding every candidate
+with its calibrator, and a copy in `models/active/`) and `reports/training_report.md|json`. The model
+file stores the feature-name list; the API refuses to load a model whose features differ from the
+code (train/serve skew guard).
 
-Caveat: selection and calibration share the validation split (slightly optimistic); for the final report use nested CV or a separate calibration split.
+**Aggregation (evaluation only).** The five candidates vote: `aggregate()` reports the mean, the
+median and the majority vote of their calibrated probabilities. The mean is the headline. Operating
+points for the aggregate are read from its calibrated *validation* probabilities, and an exact
+McNemar test compares it with the selected model on the same test messages, so "the aggregate is
+better" is a tested claim rather than a table read. The aggregate is **not served**: the released
+artifact stays one classifier with one SHAP path (`docs/superpowers/specs/2026-12-07-multi-model-evaluation-design.md`).
+
+Caveat: selection and calibration share the validation split, and with a 10% validation set that
+split cannot reliably rank five candidates that sit within a point of each other. That is the reason
+the aggregate is reported beside the winner. For the final report use nested CV or a separate
+calibration split.
 
 ## 4. Evaluation plan (E1-E8)
 See [13-testing-and-evaluation.md](13-testing-and-evaluation.md). Statistics: bootstrap 95% CIs, McNemar for paired predictions.

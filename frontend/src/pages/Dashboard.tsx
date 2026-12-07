@@ -52,10 +52,12 @@ export default function Dashboard() {
 
   useEffect(load, [load]);
 
+  const loadedCount = items?.length ?? 0;
   const lowCount = items?.filter((i) => i.risk_band === "LOW").length ?? 0;
   const medCount = items?.filter((i) => i.risk_band === "MEDIUM").length ?? 0;
   const highCount = items?.filter((i) => i.risk_band === "HIGH").length ?? 0;
   const isCapped = total > 100;
+  const pct = (n: number) => (loadedCount > 0 ? Math.round((n / loadedCount) * 100) : 0);
 
   const recent = items?.slice(0, RECENT_COUNT) ?? [];
 
@@ -187,28 +189,32 @@ export default function Dashboard() {
               <div className="risk-distribution-header">
                 <span className="risk-distribution-title">Triage Risk Distribution</span>
                 <span className="risk-distribution-meta mono">
-                  {highCount} High ({total > 0 ? Math.round((highCount / total) * 100) : 0}%) · {medCount} Medium ({total > 0 ? Math.round((medCount / total) * 100) : 0}%) · {lowCount} Low ({total > 0 ? Math.round((lowCount / total) * 100) : 0}%)
+                  {highCount} High ({pct(highCount)}%) · {medCount} Medium ({pct(medCount)}%) · {lowCount} Low ({pct(lowCount)}%)
                 </span>
               </div>
-              <div className="risk-distribution-bar" role="meter" aria-label="Risk distribution">
+              <div
+                className="risk-distribution-bar"
+                role="img"
+                aria-label={`Risk distribution across ${loadedCount} analyses: ${highCount} high, ${medCount} medium, ${lowCount} low`}
+              >
                 {highCount > 0 && (
                   <div
                     className="risk-bar-seg high"
-                    style={{ width: `${(highCount / total) * 100}%` }}
+                    style={{ width: `${(highCount / loadedCount) * 100}%` }}
                     title={`High Risk: ${highCount}`}
                   />
                 )}
                 {medCount > 0 && (
                   <div
                     className="risk-bar-seg medium"
-                    style={{ width: `${(medCount / total) * 100}%` }}
+                    style={{ width: `${(medCount / loadedCount) * 100}%` }}
                     title={`Medium Risk: ${medCount}`}
                   />
                 )}
                 {lowCount > 0 && (
                   <div
                     className="risk-bar-seg low"
-                    style={{ width: `${(lowCount / total) * 100}%` }}
+                    style={{ width: `${(lowCount / loadedCount) * 100}%` }}
                     title={`Low Risk: ${lowCount}`}
                   />
                 )}
@@ -250,7 +256,7 @@ export default function Dashboard() {
           ) : (
             <div className="analysis-list">
               {recent.map((a) => (
-                <Link key={a.id} to={`/analyses/${a.id}`} className="analysis-row">
+                <Link key={a.id} to={`/analyses/${a.id}`} className={`analysis-row ${a.risk_band.toLowerCase()}`}>
                   <div>
                     <RiskBadge band={a.risk_band} score={a.risk_score} />
                   </div>

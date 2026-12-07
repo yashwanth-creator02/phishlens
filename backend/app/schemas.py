@@ -68,6 +68,20 @@ class ModelInfo(BaseModel):
     metrics: dict
     data_source: str
     n_features: int
+    # Recorded at training time. The model card shows the test split's size, because a metric means
+    # nothing without the set it was measured on.
+    n_samples: int | None = None
+    split: dict | None = None
+    # One entry per fitted candidate: name, whether it was selected, its hyperparameters and its
+    # calibrated test metrics. The card lists them so the served model is visible as one of several.
+    candidates: list[dict] | None = None
+    # Evaluation-only aggregate across calibrated candidates plus exact McNemar test vs selected model.
+    ensemble: dict | None = None
+    # Validation-derived FPR-budget thresholds (kept beside product band thresholds).
+    operating_points: dict | None = None
+    # Measured on mail outside the training corpora. The model card shows it beside the training
+    # test-split figures, because those describe the corpus, not real mail.
+    out_of_sample: dict | None = None
 
 
 class AliasOut(BaseModel):

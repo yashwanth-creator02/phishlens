@@ -100,7 +100,7 @@ export default function History() {
           {/* Controls */}
           <div className="controls-grid">
             <input
-              type="text"
+              type="search"
               className="search-input"
               placeholder="Search subject or sender..."
               value={query}
@@ -202,13 +202,27 @@ export default function History() {
             </div>
           ) : (
             <>
-              <p className="muted" style={{ marginTop: "16px" }}>
-                Showing {rows.length} of {filteredTotal} entries
-                {total > 100 ? ` • Total records: ${total}` : ""}
+              <p className="muted" style={{ marginTop: "16px", display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                <span>
+                  Showing {rows.length} of {filteredTotal} entries
+                  {total > 100 ? ` · Total records: ${total}` : ""}
+                </span>
+                {(query !== "" || band !== "ALL") && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setQuery("");
+                      setBand("ALL");
+                    }}
+                    type="button"
+                  >
+                    Clear filters
+                  </button>
+                )}
               </p>
               <div className="analysis-list">
                 {rows.map((a) => (
-                  <Link key={a.id} to={`/analyses/${a.id}`} className="analysis-row">
+                  <Link key={a.id} to={`/analyses/${a.id}`} className={`analysis-row ${a.risk_band.toLowerCase()}`}>
                     <div>
                       <RiskBadge band={a.risk_band} score={a.risk_score} />
                     </div>

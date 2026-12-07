@@ -6,15 +6,24 @@
 | `test_parser.py` | direct / forward-as-attachment / inline-forward parsing; inline forward marks authentication as **missing**; attachment metadata only |
 | `test_features.py` | 65 unique features in 6 groups; phishing sample triggers expected features; legitimate sample is quiet; double-extension attachment; behavioural features need >= 3 history messages and detect new return-path / reply-to / link domain |
 | `test_reasons_and_bands.py` | **a reason without evidence is discarded**; reasons use real values; negative contributions never become reasons; behavioural reasons suppressed on cold start; top-k with group diversity; band thresholds; generic fallback |
-| `test_api.py` | health; phishing -> MEDIUM/HIGH with verified reasons; legitimate -> LOW; inline forward; list/detail/features/delete; empty upload 400; **auth required and users isolated** (Supabase JWT mode); webhook secret/alias/JSON form; baseline builds history and HIGH risk does not pollute it; model endpoint |
+| `test_api.py` | health; phishing -> MEDIUM/HIGH with verified reasons; legitimate -> never HIGH; inline forward; list/detail/features/delete; empty upload 400; **auth required and users isolated** (Supabase JWT mode); webhook secret/alias/JSON form; baseline builds history and HIGH risk does not pollute it; model endpoint |
+| `test_training_ensemble.py` | 70/10/20 split by group; the five-candidate set; aggregation rules; exact McNemar; per-candidate modern-mail scoring |
 | `test_corpus_loading.py` | extensionless (hash-named) corpus files load; mbox plus loose files produce both classes |
 The API tests train a small synthetic model once per session (about 10 s).
+
+That placeholder model is fitted by the synthetic generator, so its calibrated score for a hand-written
+sample such as `legit_newsletter.eml` sits near the LOW/MEDIUM boundary and moves with the training
+configuration; it reads MEDIUM (score 44) on a 1,400-message synthetic fit. The suite therefore asserts
+what any model can be held to (`legitimate mail is never HIGH`; `sender history grows exactly when the
+band is LOW`) rather than a fixed band. The strict LOW promise belongs to the released model and is
+measured on the 2026 holdout by `training.evaluate_modern` (docs/22, section 9); do not read the
+placeholder model's band as a statement about the deployed service.
 
 ### Frontend
 
 | Command | Scope | Result |
 |---|---|---|
-| `cd frontend; npm test` | Vitest + Testing Library across the API client, cases helpers, shell, login, feature table, verification gate | 22 tests in 6 files |
+| `cd frontend; npm test` | Vitest + Testing Library across the API client, cases helpers, shell, login, feature table, verification gate | 33 tests in 6 files |
 | `cd frontend; npm run build` | type-check plus production bundle | passes |
 | `cd frontend; npm run test:e2e` | Playwright smoke against a dev server | 1 passed; signed-in journey skips without `E2E_EMAIL` / `E2E_PASSWORD` |
 | `cd frontend; npm run test:e2e` with `E2E_BASE_URL` set to the deployment | Playwright smoke against production | 2 passed |
@@ -81,8 +90,7 @@ not (predicted 0.025, observed 0.061). Method and the full curves:
 ## Evaluation experiments (to run on REAL data)
 | ID | Experiment | Purpose |
 |---|---|---|
-| E1 | proposed models vs the existing-approach baseline on identical splits | Objective 2, model selection |
-| E2 | cross-dataset: train on one corpus, test on another | generalisation |
+| E1 | proposed models vs the existing-approach baseline on identical splits | Objective 2, model selection || E2 | cross-dataset: train on one corpus, test on another | generalisation |
 | E3 | temporal split (train earlier, test later) | robustness over time |
 | E4 | test on LLM-rewritten / LLM-generated phishing | generative-AI robustness |
 | E5 | ablation: drop one feature group at a time (script already in `train.py`) | value of each evidence group |
@@ -92,6 +100,12 @@ not (predicted 0.025, observed 0.061). Method and the full curves:
 
 Measures: accuracy, precision, recall, F1 (macro and phishing), FPR, ROC-AUC, PR-AUC, Brier. Bootstrap 95% CIs; McNemar for paired comparisons.
 Error taxonomy: FN - well-written LLM phishing, compromised sender, very short messages, image-only; FP - marketing with shortened links, automated notifications, genuine unfamiliar senders.
+
+E1 now runs five candidates on a 70/10/20 group split: each is calibrated on validation, the run reports
+the mean, median and majority vote of their calibrated probabilities, and an exact McNemar test compares
+the aggregate with the selected model (`21-modern-corpus-evaluation-plan.md` section 20).
+`evaluate_modern.py` repeats the comparison on modern mail. The aggregate is evaluation only; the served
+artifact stays one model.
 
 ## What not to claim
 Nothing from the synthetic generator. Nothing about behavioural features beyond what the semi-synthetic benchmark supports. No accuracy figure without the split procedure.

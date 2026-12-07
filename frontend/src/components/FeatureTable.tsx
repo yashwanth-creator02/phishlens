@@ -25,10 +25,10 @@ export default function FeatureTable({
       <caption>{caption}</caption>
       <thead>
         <tr>
-          <th>Feature</th>
-          <th>Group</th>
-          <th>Value</th>
-          <th>Contribution (SHAP)</th>
+          <th scope="col">Feature</th>
+          <th scope="col">Group</th>
+          <th scope="col">Value</th>
+          <th scope="col">Contribution (SHAP)</th>
         </tr>
       </thead>
       <tbody>

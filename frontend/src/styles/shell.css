@@ -192,6 +192,14 @@
 .shell-link:hover svg {
   color: var(--text);
 }
+.shell-link:focus-visible,
+.shell-forwarding-btn:focus-visible,
+.shell-forwarding-icon-btn:focus-visible,
+.mobile-menu-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .shell-link.is-active {
   color: var(--text);
   background: var(--medium-bg);

@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 import numpy as np
+import joblib
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
 from app.core.config import Settings
@@ -43,6 +44,57 @@ def score_samples(bundle: ModelBundle, samples: list[Sample]):
     p_cal = np.clip(np.asarray(p_cal, dtype=float), 0.0, 1.0)
     scores = np.asarray([to_score(float(p)) for p in p_cal], dtype=int)
     return X, y, groups, p_raw, p_cal, scores
+
+
+def load_members(model_dir: Path):
+    """The candidates train.py saved beside the selected model, or None when it has none.
+
+    Every candidate is calibrated on the training validation split, so each can be scored
+    here without refitting anything.
+    """
+    index = Path(model_dir) / "members" / "index.json"
+    if not index.exists():
+        return None
+    names = json.loads(index.read_text())["members"]
+    return {n: (joblib.load(index.parent / f"{n}.joblib"),
+                joblib.load(index.parent / f"{n}.calibrator.joblib")) for n in names}
+
+
+def score_members(members, Xh, Xp, settings) -> dict:
+    """Every candidate and their aggregate, scored on the same modern messages.
+
+    The aggregate is the mean of the members' calibrated probabilities, the same rule train.py
+    reports, so the two reports can be read side by side. Only the numbers needed to compare
+    the candidates are kept: the full mailbox breakdown belongs to the model that ships.
+    """
+    low_max = settings.band_low_max
+    ham_p, phish_p = {}, {}
+    for name, (model, cal) in members.items():
+        ham_p[name] = np.clip(np.asarray(cal.predict(model.predict_proba(Xh)[:, 1]), dtype=float), 0.0, 1.0)
+        if Xp is not None:
+            phish_p[name] = np.clip(np.asarray(cal.predict(model.predict_proba(Xp)[:, 1]), dtype=float), 0.0, 1.0)
+
+    def scores_of(p):
+        return np.asarray([to_score(float(x)) for x in p], dtype=int)
+
+    def row(p_ham, p_phish):
+        out = {"fpr_at_probability_0_5": float(np.mean(p_ham >= 0.5)),
+               "fpr_at_band_boundary": float(np.mean(scores_of(p_ham) > low_max)),
+               "mean_probability": float(np.mean(p_ham))}
+        if p_phish is not None:
+            out["recall_at_probability_0_5"] = float(np.mean(p_phish >= 0.5))
+            out["recall_at_band_boundary"] = float(np.mean(scores_of(p_phish) > low_max))
+            y_all = np.concatenate([np.zeros(len(p_ham)), np.ones(len(p_phish))]).astype(int)
+            p_all = np.concatenate([p_ham, p_phish])
+            out["f1_combined"] = float(_binary_metrics(y_all, (p_all >= 0.5).astype(int))["f1"])
+        return out
+
+    rows = {name: row(ham_p[name], phish_p.get(name)) for name in members}
+    stack_h = np.vstack([ham_p[n] for n in sorted(ham_p)])
+    stack_p = None if Xp is None else np.vstack([phish_p[n] for n in sorted(phish_p)])
+    for rule, fn in (("aggregate_mean", np.mean), ("aggregate_median", np.median)):
+        rows[rule] = row(fn(stack_h, axis=0), None if stack_p is None else fn(stack_p, axis=0))
+    return rows
 
 
 def probability_summary(p) -> dict:
@@ -471,6 +523,17 @@ def _render(report: dict) -> str:
                 observed = row.get("observed_phishing_rate")
                 lines.append(f"| {band} | {row['n']} | {row['mean_predicted_probability']:.3f} | "
                              + (f"{observed:.3f}" if observed is not None else "-") + " |")
+    if report.get("models"):
+        lines += ["", "## Every candidate on the same modern mail", "",
+                  "Each candidate is calibrated on the training validation split. The aggregate is the mean of",
+                  "their calibrated probabilities, the same rule the training report uses.", "",
+                  "| model | FPR @0.5 | FPR @band | recall @0.5 | recall @band | combined F1 |",
+                  "|---|---:|---:|---:|---:|---:|"]
+        for name, row in report["models"].items():
+            lines.append(f"| {name} | {row['fpr_at_probability_0_5']:.3f} | {row['fpr_at_band_boundary']:.3f} | "
+                         f"{row.get('recall_at_probability_0_5', float('nan')):.3f} | "
+                         f"{row.get('recall_at_band_boundary', float('nan')):.3f} | "
+                         f"{row.get('f1_combined', float('nan')):.3f} |")
     return "\n".join(lines) + "\n"
 
 
@@ -557,6 +620,7 @@ def main(argv=None) -> dict:
                                            settings.band_high_min).items() if k != "count"},
         },
     }
+    Xp = None
     if phish_samples:
         Xp, yp, gp, pp_raw, pp, sp = score_samples(bundle, phish_samples)
         report["phish"] = {
@@ -582,6 +646,12 @@ def main(argv=None) -> dict:
                 "probability_bins": probability_bins(y_all, p_all),
             },
         }
+
+    # Every candidate train.py saved beside the selected model, plus their aggregate, so the
+    # question "is this one model or the feature set?" has an answer on modern mail.
+    members = load_members(Path(args.model) if args.model else Path(args.model_dir) / "active")
+    if members:
+        report["models"] = score_members(members, Xh, Xp, settings)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

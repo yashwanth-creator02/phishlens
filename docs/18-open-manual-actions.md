@@ -11,15 +11,11 @@ Rules for this file:
 
 ---
 
-## 1. Test against a second independent mailbox for the final false-positive test
+## 1. Test against a non-Gmail provider mailbox (e.g., Microsoft 365 / Exchange)
 
-*(Status: Deferred by user - to be added later)*
+*(Status: Second Gmail export evaluated; non-Gmail provider export still deferred)*
 
-**Why:** the model's false-positive rate is currently measured on the primary inbox, which is also part of its training
-data. The reviewer's point is that this number cannot be read as a general false-positive rate: the feature set
-identifies the mail provider and the era, not only the message (`docs/22-training-methodology-and-measurements.md` has the measurement). A second inbox from
-a different provider is the only way to find out whether the number transfers, and it is the final test set - nothing
-is tuned on it.
+**Why:** the second Gmail Takeout export was moved to `backend/data/raw/mailbox-second/` and evaluated out of sample against `hist_gradient_boosting-corpus-20261207-s7` (`3,240` messages, `0.039` FPR at `p >= 0.50`, `0.060` at the band boundary, `0.149` domain-macro). Because both exports are Gmail Takeout archives, cross-provider generalization (Outlook/Exchange/corporate mail) remains untested.
 
 **Steps:** obtain an independent second mailbox export. The cleanest route is to run the extraction script locally and produce only the feature CSV, never raw emails:
 

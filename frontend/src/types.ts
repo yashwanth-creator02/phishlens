@@ -47,6 +47,37 @@ export interface ModelInfo {
   metrics: Record<string, number>;
   data_source: string;
   n_features: number;
+  n_samples?: number | null;
+  split?: { fit?: number; validation?: number; test?: number; mode?: string } | null;
+  candidates?: Array<{
+    name: string;
+    selected?: boolean;
+    calibration?: string;
+    params?: Record<string, string | number | boolean>;
+    test?: Record<string, number>;
+  }> | null;
+  ensemble?: {
+    members?: string[];
+    aggregation?: string;
+    test?: Record<string, number>;
+    paired_vs_selected?: {
+      a_right_only?: number;
+      b_right_only?: number;
+      p_value?: number;
+    };
+  } | null;
+  operating_points?: Record<string, unknown> | null;
+  out_of_sample?: {
+    measured_on?: string;
+    threshold?: string;
+    recall?: number;
+    fpr?: number;
+    f1_pooled?: number;
+    roc_auc?: number;
+    pr_auc?: number;
+    band_boundary?: { threshold?: string; recall?: number; fpr?: number } | null;
+    source?: string;
+  } | null;
 }
 
 export interface Health {

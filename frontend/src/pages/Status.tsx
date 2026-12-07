@@ -42,13 +42,19 @@ export default function Status() {
     );
   }
 
+  const healthy = health.status === "ok" && health.model_loaded;
+
   return (
     <section className="page">
       <h1>Status</h1>
       <div className="status-overview-banner">
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span className="badge low">OPERATIONAL</span>
-          <span style={{ fontWeight: 600 }}>All Core Systems Healthy</span>
+          <span className={`badge ${healthy ? "low" : "medium"}`}>
+            {healthy ? "OPERATIONAL" : "DEGRADED"}
+          </span>
+          <span style={{ fontWeight: 600 }}>
+            {healthy ? "All Core Systems Healthy" : "API Running Without Active Model"}
+          </span>
         </div>
         <span className="muted mono" style={{ fontSize: "0.85rem" }}>Checked: {checkedAt}</span>
       </div>
@@ -57,7 +63,7 @@ export default function Status() {
         <article className="card">
           <h2>API Service</h2>
           <dl className="facts">
-            <div><dt>State</dt><dd><span className="badge low">{health.status.toUpperCase()}</span></dd></div>
+            <div><dt>State</dt><dd><span className={`badge ${health.status === "ok" ? "low" : "medium"}`}>{health.status.toUpperCase()}</span></dd></div>
             <div><dt>Model loaded</dt><dd>{health.model_loaded ? <span className="badge low">YES</span> : <span className="badge high">NO</span>}</dd></div>
             <div><dt>Auth mode</dt><dd className="mono">{health.auth_mode}</dd></div>
             {health.model && <div><dt>Active model</dt><dd className="mono">{health.model}</dd></div>}

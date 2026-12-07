@@ -1185,7 +1185,39 @@ training set. The second is a property of the method, and it is the same era sho
 The fix is still what the shortcut test says it is: legitimate mail and phishing mail from the same world, and a
 second inbox to measure on.
 
-## 20. Related documents
+## 20. Multi-model evaluation (added 2026-12-07)
+
+The training run now fits five candidates (`logistic_regression`, `random_forest`, `extra_trees`,
+`hist_gradient_boosting`, `xgboost`), calibrates every one of them on the validation split, and reports
+the mean, median and majority vote of their calibrated probabilities beside the selected model. An
+exact McNemar test compares the aggregate with the selected model on the same test messages.
+`evaluate_modern.py` scores every candidate and the aggregate on the same modern mail when the model
+directory carries `members/`. The split is now 70% fit / 10% validation / 20% test.
+
+**Why.** One model's test score is not a reading of what the feature set can do, and a 10% validation
+split cannot reliably rank five candidates that sit within a point of each other. Reporting all of
+them, with a paired test against the winner, replaces a brittle selection step with a claim that can
+be checked.
+
+**What it does not change.** The released artifact is still one classifier with one isotonic calibrator
+and one SHAP path. `members/` is written beside the model, and `scripts/release_model.py` copies an
+explicit file list, so no ensemble can reach `release/model/` or the Docker image by accident. Serving
+an aggregate would mean averaging SHAP contributions across explainers, which is a separate change and
+has not been measured.
+
+**Why the model card needed the same treatment.** The card listed nine training metrics all above 0.96,
+which invited the fair question of whether such a score is possible. The arithmetic is correct: those
+metrics are measured on a test split that is about 52% phishing, and precision depends on that mixture.
+At the measured false-positive rate, mail that is 2% phishing yields roughly one true alarm for every
+two false ones. The same model on 2,865 held-out legitimate messages from 2026 measures recall 0.770
+and FPR 0.018 (section 9). The card now says so, and shows the size of the test split a metric came
+from.
+
+**Not yet measured.** The five-candidate run has been verified end to end on the synthetic pipeline
+only. No real-corpus aggregate has been trained and scored, so no aggregate number may be quoted to
+date.
+
+## 21. Related documents
 
 
 - [17 - Real-corpus evaluation](17-real-corpus-evaluation.md): the grouped-split result and its caveats.

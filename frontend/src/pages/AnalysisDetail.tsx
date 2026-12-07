@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import BandBar from "../components/BandBar";
@@ -185,23 +185,25 @@ export default function AnalysisDetailPage() {
       {headerEntries.length === 0 ? (
         <p className="muted">No raw headers recorded.</p>
       ) : (
-        <table className="list small raw-headers">
-          <caption>Headers stored from the parsed email, exactly as received</caption>
-          <thead>
-            <tr>
-              <th>Header</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            {headerEntries.map(([k, v]) => (
-              <tr key={k}>
-                <td className="muted mono">{k}</td>
-                <td className="mono" style={{ overflowWrap: "break-word" }}>{v}</td>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Raw email headers">
+          <table className="list small raw-headers">
+            <caption>Headers stored from the parsed email, exactly as received</caption>
+            <thead>
+              <tr>
+                <th scope="col">Header</th>
+                <th scope="col">Value</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {headerEntries.map(([k, v]) => (
+                <tr key={k}>
+                  <td className="muted mono">{k}</td>
+                  <td className="mono" style={{ overflowWrap: "break-word" }}>{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div className="danger-zone">
@@ -229,6 +231,19 @@ function DeleteSection({
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (confirmOpen) {
+      wasOpen.current = true;
+      cancelRef.current?.focus();
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [confirmOpen]);
 
   const doDelete = async () => {
     setDeleting(true);
@@ -244,7 +259,7 @@ function DeleteSection({
 
   return (
     <>
-      <button className="danger" disabled={deleting} onClick={() => onConfirmChange(true)} type="button">
+      <button ref={triggerRef} className="danger" disabled={deleting} onClick={() => onConfirmChange(true)} type="button">
         Delete analysis
       </button>
       <span className="muted">Permanently removes the stored email record and triage results.</span>
@@ -266,7 +281,7 @@ function DeleteSection({
               This cannot be undone.
             </p>
             <div className="dialog-actions">
-              <button className="secondary" disabled={deleting} onClick={() => onConfirmChange(false)} type="button">
+              <button ref={cancelRef} className="secondary" disabled={deleting} onClick={() => onConfirmChange(false)} type="button">
                 Cancel
               </button>
               <button className="danger" disabled={deleting} onClick={() => void doDelete()} type="button">
