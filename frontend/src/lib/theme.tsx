@@ -48,6 +48,14 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const parent = React.useContext(ThemeContext);
+  if (parent) {
+    return <>{children}</>;
+  }
+  return <ThemeProviderRoot>{children}</ThemeProviderRoot>;
+}
+
+function ThemeProviderRoot({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>(resolveInitialTheme);
 
   React.useEffect(() => {

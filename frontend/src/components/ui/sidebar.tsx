@@ -247,17 +247,16 @@ function Sidebar({
   );
 }
 
-function SidebarTrigger({
-  className,
-  onClick,
-  "aria-label": ariaLabel,
-  ...props
-}: React.ComponentProps<typeof Button>) {
+const SidebarTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ComponentProps<typeof Button>
+>(({ className, onClick, "aria-label": ariaLabel, ...props }, ref) => {
   const { open, toggleSidebar } = useSidebar();
   const label = ariaLabel ?? (open ? "Collapse sidebar" : "Expand sidebar");
 
   return (
     <Button
+      ref={ref}
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       variant="ghost"
@@ -274,7 +273,8 @@ function SidebarTrigger({
       <span className="sr-only">{label}</span>
     </Button>
   );
-}
+});
+SidebarTrigger.displayName = "SidebarTrigger";
 
 function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   return (
