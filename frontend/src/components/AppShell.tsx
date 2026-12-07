@@ -2,10 +2,19 @@ import { useState, useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useSession } from "../auth";
 import { useForwardingAlias } from "../hooks/useForwardingAlias";
-import { ToastProvider } from "./Toast";
+import { ToastProvider, useToast } from "./Toast";
 import { ConfirmProvider } from "./ConfirmDialog";
 import { Logo } from "./Logo";
 import "../styles/shell.css";
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Dashboard",
+  "/history": "History",
+  "/model": "Model Card",
+  "/how-it-works": "How It Works",
+  "/status": "Status",
+  "/profile": "Profile",
+};
 
 const workLinks = [
   {
@@ -80,6 +89,7 @@ const profileLink = {
 function Shell() {
   const { user } = useSession();
   const aliasState = useForwardingAlias();
+  const toast = useToast();
   const [copiedSidebar, setCopiedSidebar] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
@@ -88,6 +98,7 @@ function Shell() {
   const location = useLocation();
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const wasMobileOpen = useRef(false);
 
   const toggleCollapse = () => {
     setCollapsed((prev) => {
@@ -117,15 +128,21 @@ function Shell() {
 
   useEffect(() => {
     setMobileOpen(false);
+    const base = ROUTE_TITLES[location.pathname] ?? (location.pathname.startsWith("/analyses/") ? "Analysis Report" : "PhishLens");
+    document.title = base === "PhishLens" ? "PhishLens - Explainable Phishing Triage" : `${base} | PhishLens`;
   }, [location.pathname]);
 
   useEffect(() => {
     if (mobileOpen) {
+      wasMobileOpen.current = true;
       document.body.style.overflow = "hidden";
       drawerRef.current?.focus();
     } else {
       document.body.style.overflow = "";
-      menuBtnRef.current?.focus();
+      if (wasMobileOpen.current) {
+        wasMobileOpen.current = false;
+        menuBtnRef.current?.focus();
+      }
     }
     return () => {
       document.body.style.overflow = "";
@@ -307,8 +324,9 @@ function Shell() {
                         type="button"
                         className="shell-forwarding-btn"
                         onClick={() => {
-                          navigator.clipboard.writeText(aliasState.address);
+                          void navigator.clipboard.writeText(aliasState.address);
                           setCopiedSidebar(true);
+                          toast.show("Forwarding address copied", "success");
                           setTimeout(() => setCopiedSidebar(false), 2000);
                         }}
                         title="Copy forwarding email address"
@@ -354,8 +372,9 @@ function Shell() {
                     type="button"
                     className="shell-forwarding-icon-btn"
                     onClick={() => {
-                      navigator.clipboard.writeText(aliasState.address);
+                      void navigator.clipboard.writeText(aliasState.address);
                       setCopiedSidebar(true);
+                      toast.show("Forwarding address copied", "success");
                       setTimeout(() => setCopiedSidebar(false), 2000);
                     }}
                     title={copiedSidebar ? "Copied!" : `Copy ${aliasState.address}`}
@@ -438,7 +457,7 @@ function Shell() {
             <Outlet />
           </main>
           <footer className="shell-footer">
-            <span>PhishLens v0.1</span>
+            <span>PhishLens v0.2.0</span>
             <span>Evidence-verified reasons. Not a replacement for judgement.</span>
           </footer>
         </div>

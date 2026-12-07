@@ -141,7 +141,12 @@ def test_model_endpoint(client):
     # ... and which candidates the served model beat, each with its own calibrated test metrics.
     assert len(m["candidates"]) == 5
     assert [c["name"] for c in m["candidates"] if c["selected"]] == [m["algorithm"]]
-    assert all("recall" in c["test"] and "fpr" in c["test"] for c in m["candidates"])
+    assert all("recall" in c["test"] and "fpr" in c["test"] and "accuracy" in c["test"] for c in m["candidates"])
+    # Evaluation-only ensemble aggregate and validation-derived operating points are also exposed.
+    assert len(m["ensemble"]["members"]) == 5
+    assert "f1_macro" in m["ensemble"]["test"]
+    assert "p_value" in m["ensemble"]["paired_vs_selected"]
+    assert "fpr_0.01" in m["operating_points"]
 
 
 def test_released_model_card_reports_the_out_of_sample_measurement():

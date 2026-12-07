@@ -48,4 +48,12 @@ describe("AppShell", () => {
     fireEvent.click(toggle);
     expect(toggle).toBeInTheDocument();
   });
+
+  it("updates page title per route and does not steal focus on mount", () => {
+    renderShell("/history");
+    expect(document.title).toBe("History | PhishLens");
+    expect(screen.getByText("PhishLens v0.2.0")).toBeInTheDocument();
+    const menuBtn = screen.getByRole("button", { name: /toggle navigation menu/i });
+    expect(document.activeElement).not.toBe(menuBtn);
+  });
 });

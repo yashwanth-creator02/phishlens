@@ -75,6 +75,10 @@ class ModelInfo(BaseModel):
     # One entry per fitted candidate: name, whether it was selected, its hyperparameters and its
     # calibrated test metrics. The card lists them so the served model is visible as one of several.
     candidates: list[dict] | None = None
+    # Evaluation-only aggregate across calibrated candidates plus exact McNemar test vs selected model.
+    ensemble: dict | None = None
+    # Validation-derived FPR-budget thresholds (kept beside product band thresholds).
+    operating_points: dict | None = None
     # Measured on mail outside the training corpora. The model card shows it beside the training
     # test-split figures, because those describe the corpus, not real mail.
     out_of_sample: dict | None = None

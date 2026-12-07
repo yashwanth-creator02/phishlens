@@ -56,6 +56,17 @@ export interface ModelInfo {
     params?: Record<string, string | number | boolean>;
     test?: Record<string, number>;
   }> | null;
+  ensemble?: {
+    members?: string[];
+    aggregation?: string;
+    test?: Record<string, number>;
+    paired_vs_selected?: {
+      a_right_only?: number;
+      b_right_only?: number;
+      p_value?: number;
+    };
+  } | null;
+  operating_points?: Record<string, unknown> | null;
   out_of_sample?: {
     measured_on?: string;
     threshold?: string;

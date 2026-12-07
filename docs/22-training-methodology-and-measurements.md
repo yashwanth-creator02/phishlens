@@ -261,12 +261,40 @@ python -m scripts.audit_model --model models-eval/<tag> --mailbox data/raw/mailb
 
 Training without `--activate` writes a candidate and leaves the serving model alone.
 
-## What the multi-model report does not measure
+## Multi-model real-corpus training and second-mailbox evaluation (2026-12-07)
 
-Section 8 of this page records that the HIGH band saturates at probability 1.0. `training/train.py` now
-also fits four further candidates, calibrates each of them, and reports the mean, median and majority
-vote of their calibrated probabilities with an exact McNemar test against the selected model
-(`docs/21` section 20). That machinery has been verified end to end on the synthetic pipeline, including
-the modern-mail table in `evaluate_modern.py`. No real-corpus aggregate has been trained or scored yet,
-so there is no aggregate number to quote, and the released artifact is unchanged: it is still one model
-with one calibrator and one SHAP path.
+The second mailbox export was moved out of `backend/data/raw/mailbox/` into `backend/data/raw/mailbox-second/` so it never enters training. Five calibrated candidates (`logistic_regression`, `random_forest`, `extra_trees`, `hist_gradient_boosting`, `xgboost`) plus the URL-only random forest floor were trained on the 70/10/20 grouped split (`38,837` fit / `4,400` validation / `8,380` test; `51,617` messages after excluding `1,274` `spamassassin.taint.org` rows, with `1,863` pre-2026 messages from the primary mailbox).
+
+Selected active candidate (local `models/active`): **`hist_gradient_boosting`** (`hist_gradient_boosting-corpus-20261207-s7`). Note: `backend/release/model/` remains `xgboost-corpus-20261112-s7` until explicitly released by the owner.
+
+### Calibrated test-split metrics (8,380 held-out corpus messages)
+
+| model | accuracy | precision | recall | f1_phish | f1_macro | fpr | roc_auc | pr_auc | brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| logistic_regression | 0.885 | 0.905 | 0.871 | 0.888 | 0.885 | 0.100 | 0.945 | 0.930 | 0.085 |
+| random_forest | 0.965 | 0.975 | 0.958 | 0.966 | 0.965 | 0.027 | 0.994 | 0.993 | 0.026 |
+| extra_trees | 0.966 | 0.975 | 0.959 | 0.967 | 0.966 | 0.027 | 0.994 | 0.993 | 0.026 |
+| hist_gradient_boosting (active) | 0.969 | 0.966 | 0.974 | 0.970 | 0.969 | 0.037 | 0.995 | 0.995 | 0.024 |
+| xgboost | 0.964 | 0.968 | 0.962 | 0.965 | 0.964 | 0.035 | 0.995 | 0.995 | 0.027 |
+| aggregate (mean, eval only) | 0.965 | 0.964 | 0.969 | 0.967 | 0.965 | 0.039 | 0.994 | 0.995 | 0.027 |
+
+Exact McNemar (ensemble mean vs `hist_gradient_boosting`): 42 aggregate-only vs 71 single-model-only correct predictions (`p = 0.0081`).
+
+### Out-of-sample holdout measurements (with Nazario 2024-2025, 788 phishing)
+
+| Holdout mailbox | n ham | FPR@0.5 | FPR@band | Domain-macro FPR@band | Recall@0.5 | Recall@band | Combined F1@0.5 | ROC-AUC | PR-AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Primary 2026+ (`mailbox`) | 353 | 0.034 | 0.042 | 0.083 | 0.783 | 0.821 | 0.871 | 0.967 | 0.983 |
+| Unseen second mailbox (`mailbox-second`) | 3,240 | 0.039 | 0.060 | 0.149 | 0.783 | 0.821 | 0.807 | 0.958 | 0.872 |
+
+Per-candidate breakdown on `mailbox-second` (3,240 unseen ham + 788 Nazario 2024-2025 phishing):
+
+| model | FPR @0.5 | FPR @band | recall @0.5 | recall @band | combined F1 |
+|---|---:|---:|---:|---:|---:|
+| logistic_regression | 0.047 | 0.067 | 0.448 | 0.506 | 0.546 |
+| random_forest | 0.036 | 0.070 | 0.706 | 0.836 | 0.761 |
+| extra_trees | 0.025 | 0.036 | 0.681 | 0.746 | 0.763 |
+| hist_gradient_boosting | 0.039 | 0.060 | 0.783 | 0.821 | 0.807 |
+| xgboost | 0.030 | 0.078 | 0.755 | 0.854 | 0.805 |
+| aggregate_mean | 0.021 | 0.059 | 0.732 | 0.860 | 0.805 |
+| aggregate_median | 0.025 | 0.049 | 0.716 | 0.827 | 0.787 |

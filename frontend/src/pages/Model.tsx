@@ -114,18 +114,22 @@ export default function ModelPage() {
                 </li>
                 {!model.data_source.startsWith("synthetic") && (
                   <li>
-                    That test split is drawn from the same corpora as training and about half of it is
+                    That test split is drawn from the same corpora as training and roughly half of it is
                     phishing, while a real inbox is a few percent phishing. So the precision above is not
-                    precision on an inbox: at the measured false-positive rate, mail that is 2% phishing
-                    yields roughly one true alarm for every two false ones. On mail the model has never
-                    seen, it catches 75% of phishing at a 1.8% false-positive rate, not 97% (table below).
+                    precision on an inbox: at a ~2% false-positive rate, mail that is 2% phishing yields
+                    roughly one true alarm for every two false ones.
+                    {typeof model.out_of_sample?.recall === "number" &&
+                    typeof model.out_of_sample?.fpr === "number"
+                      ? ` On unseen mail (${model.out_of_sample.measured_on ?? "out-of-sample holdout"}), recall is ${(model.out_of_sample.recall * 100).toFixed(1)}% at a ${(model.out_of_sample.fpr * 100).toFixed(1)}% false-positive rate (table at right).`
+                      : ""}
                   </li>
                 )}
                 {!model.data_source.startsWith("synthetic") && (
                   <li>
-                    This model was fitted on one modern inbox and on a phishing corpus that ends in 2025.
-                    It misses some phishing, and it has no experience of a second mailbox, a different
-                    provider, or non-English mail.
+                    Training mixes one primary modern inbox with historical public corpora (SpamAssassin
+                    2003, CEAS 2008, Nazario, Nigerian 419). Out-of-sample generalization depends on
+                    whether the target mailbox matches English mail and header conventions seen in
+                    evaluation.
                   </li>
                 )}
                 <li>
@@ -165,8 +169,8 @@ export default function ModelPage() {
                   </caption>
                   <thead>
                     <tr>
-                      <th>Metric</th>
-                      <th>Value</th>
+                      <th scope="col">Metric</th>
+                      <th scope="col">Value</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -185,54 +189,6 @@ export default function ModelPage() {
                   </tbody>
                 </table>
               )}
-              {model.candidates && model.candidates.length > 0 && (
-                <>
-                  <table className="list small metric-table" style={{ marginTop: "24px" }}>
-                    <caption>
-                      Every candidate fitted in this run, each calibrated on the validation split, scored
-                      on the same test split
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th>Candidate</th>
-                        <th>Recall</th>
-                        <th>FPR</th>
-                        <th>F1 macro</th>
-                        <th>ROC-AUC</th>
-                        <th>Brier</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {model.candidates.map((c) => (
-                        <tr key={c.name}>
-                          <td>
-                            <div className="mono">
-                              {c.name}
-                              {c.selected ? " (active)" : ""}
-                            </div>
-                            <div className="muted" style={{ fontSize: "0.8rem" }}>
-                              {Object.entries(c.params ?? {})
-                                .map(([k, v]) => `${k}=${v}`)
-                                .join(", ")}
-                            </div>
-                          </td>
-                          <td className="mono">{fmt(c.test?.recall)}</td>
-                          <td className="mono">{fmt(c.test?.fpr)}</td>
-                          <td className="mono">{fmt(c.test?.f1_macro)}</td>
-                          <td className="mono">{fmt(c.test?.roc_auc)}</td>
-                          <td className="mono">{fmt(c.test?.brier)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="muted" style={{ fontSize: "0.9rem" }}>
-                    The candidates share the training rows, the test split and the metric code, so their
-                    figures are directly comparable. Selection happens on the validation split by macro F1
-                    subject to the false-positive ceiling, never on test; the row marked active is the one
-                    this deployment serves.
-                  </p>
-                </>
-              )}
               {!model.candidates?.length && (
                 <p className="muted" style={{ fontSize: "0.9rem", marginTop: "16px" }}>
                   This artifact records a single model: it was trained before the candidate comparison was
@@ -249,8 +205,8 @@ export default function ModelPage() {
                     </caption>
                     <thead>
                       <tr>
-                        <th>Metric</th>
-                        <th>Value</th>
+                        <th scope="col">Metric</th>
+                        <th scope="col">Value</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -277,21 +233,113 @@ export default function ModelPage() {
                     </tbody>
                   </table>
                   <p className="muted" style={{ fontSize: "0.9rem" }}>
-                    Measured on {model.out_of_sample.measured_on}. At the {model.out_of_sample.band_boundary?.threshold ?? "band"}{" "}
-                    band boundary it is recall {fmt(model.out_of_sample.band_boundary?.recall)} at a{" "}
+                    Measured on {model.out_of_sample.measured_on}. At the{" "}
+                    {model.out_of_sample.band_boundary?.threshold ?? "band"} band boundary it is recall{" "}
+                    {fmt(model.out_of_sample.band_boundary?.recall)} at a{" "}
                     {fmt(model.out_of_sample.band_boundary?.fpr)} false-positive rate. Source:{" "}
-                    {model.out_of_sample.source}. Compare the two tables: the same model loses its accuracy when
-                    the mail is not from the corpora it was trained on.
+                    {model.out_of_sample.source}. Compare the two tables: the same model loses its accuracy
+                    when the mail is not from the corpora it was trained on.
                   </p>
                 </>
               )}
               <p className="muted" style={{ fontSize: "0.9rem", marginTop: "16px" }}>
                 {model.data_source.startsWith("synthetic")
                   ? "Do not claim model quality from a synthetic demo model. Real-corpus evaluation is reported separately and is not shown as a product guarantee."
-                  : "The first table is the training run's own test split, which is drawn from the training corpora; the second is the same model on mail outside them. Every candidate model's figures sit beside these in the training report, and the promotion gates the model misses are in docs/22."}
+                  : "The first table is the training run's own test split, which is drawn from the training corpora; the second is the same model on mail outside them. Every candidate model's figures sit below, and promotion gates are recorded in docs/22."}
               </p>
             </section>
           </div>
+
+          {model.candidates && model.candidates.length > 0 && (
+            <section className="card" style={{ marginTop: "24px" }} aria-labelledby="candidates-heading">
+              <h2 id="candidates-heading" style={{ marginTop: 0 }}>
+                Multi-model comparison (70/10/20 group split)
+              </h2>
+              <p className="muted" style={{ fontSize: "0.9rem" }}>
+                Every candidate shares the same fit, validation, and test partitions, and each is isotonic-calibrated
+                on validation. Selection picks the highest validation macro F1 under the false-positive ceiling;
+                deployment serves only the active model (<code className="mono">{model.algorithm}</code>) so SHAP
+                explanations stay single-path and fast.
+              </p>
+              <div className="table-scroll" tabIndex={0} role="region" aria-label="Multi-model candidate comparison">
+                <table className="list small metric-table">
+                  <caption>
+                    All fitted candidates and evaluation-only ensemble aggregate on the test split
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Candidate</th>
+                      <th scope="col">Accuracy</th>
+                      <th scope="col">Precision</th>
+                      <th scope="col">Recall</th>
+                      <th scope="col">F1 phish</th>
+                      <th scope="col">F1 macro</th>
+                      <th scope="col">FPR</th>
+                      <th scope="col">ROC-AUC</th>
+                      <th scope="col">PR-AUC</th>
+                      <th scope="col">Brier</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {model.candidates.map((c) => (
+                      <tr key={c.name} className={c.selected ? "is-selected-row" : undefined}>
+                        <td>
+                          <div className="mono">
+                            {c.name}
+                            {c.selected ? " (active)" : ""}
+                          </div>
+                          <div className="muted" style={{ fontSize: "0.8rem" }}>
+                            {Object.entries(c.params ?? {})
+                              .map(([k, v]) => `${k}=${v}`)
+                              .join(", ")}
+                          </div>
+                        </td>
+                        <td className="mono">{fmt(c.test?.accuracy)}</td>
+                        <td className="mono">{fmt(c.test?.precision)}</td>
+                        <td className="mono">{fmt(c.test?.recall)}</td>
+                        <td className="mono">{fmt(c.test?.f1_phish)}</td>
+                        <td className="mono">{fmt(c.test?.f1_macro)}</td>
+                        <td className="mono">{fmt(c.test?.fpr)}</td>
+                        <td className="mono">{fmt(c.test?.roc_auc)}</td>
+                        <td className="mono">{fmt(c.test?.pr_auc)}</td>
+                        <td className="mono">{fmt(c.test?.brier)}</td>
+                      </tr>
+                    ))}
+                    {model.ensemble?.test && (
+                      <tr>
+                        <td>
+                          <div className="mono">Ensemble aggregate (eval only)</div>
+                          <div className="muted" style={{ fontSize: "0.8rem" }}>
+                            {model.ensemble.aggregation ?? "mean of calibrated probabilities"}
+                          </div>
+                        </td>
+                        <td className="mono">{fmt(model.ensemble.test.accuracy)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.precision)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.recall)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.f1_phish)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.f1_macro)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.fpr)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.roc_auc)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.pr_auc)}</td>
+                        <td className="mono">{fmt(model.ensemble.test.brier)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {model.ensemble?.paired_vs_selected && (
+                <p className="muted" style={{ fontSize: "0.9rem", marginTop: "12px" }}>
+                  Exact McNemar test (ensemble aggregate vs <code className="mono">{model.algorithm}</code>):{" "}
+                  {model.ensemble.paired_vs_selected.a_right_only ?? 0} aggregate-only vs{" "}
+                  {model.ensemble.paired_vs_selected.b_right_only ?? 0} single-model-only correct predictions (
+                  <code className="mono">
+                    p = {fmt(model.ensemble.paired_vs_selected.p_value)}
+                  </code>
+                  ).
+                </p>
+              )}
+            </section>
+          )}
 
           <p className="muted" style={{ marginTop: "24px", fontSize: "0.9rem" }}>
             Feature contract: training and serving use the same 65-feature vector in the same order.

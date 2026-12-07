@@ -163,4 +163,5 @@ def model_info(bundle: ModelBundle = Depends(active_model)) -> ModelInfo:
                      metrics=m.get("metrics", {}), data_source=m.get("data_source", "unknown"),
                      n_features=len(m["feature_names"]),
                      n_samples=m.get("n_samples"), split=m.get("split"),
-                     candidates=m.get("candidates"), out_of_sample=m.get("out_of_sample"))
+                     candidates=m.get("candidates"), ensemble=m.get("ensemble"),
+                     operating_points=m.get("operating_points"), out_of_sample=m.get("out_of_sample"))

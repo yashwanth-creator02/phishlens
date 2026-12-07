@@ -38,10 +38,12 @@ export default function HowItWorksPage() {
         <li className="how-step-card">
           <div className="how-step-num" aria-hidden="true">03</div>
           <div className="how-step-content">
-            <h3>Tree-Ensemble Prediction & Calibration</h3>
+            <h3>Model Scoring &amp; Calibration</h3>
             <p>
-              The active XGBoost tree ensemble scores the feature vector. Isotonic regression calibration
-              maps raw outputs into a calibrated probability, scaled to a continuous 0–100 risk score.
+              Training benchmarks five calibrated classifiers (logistic regression, random forest,
+              extra trees, histogram gradient boosting, and XGBoost) on a 70/10/20 group split,
+              then deploys the strongest single model. Isotonic calibration maps raw probabilities
+              into a 0–100 risk score.
             </p>
           </div>
         </li>
@@ -115,8 +117,9 @@ export default function HowItWorksPage() {
       </div>
 
       <p className="muted" style={{ marginTop: "16px", fontSize: "0.95rem" }}>
-        The bundled demo model is trained on synthetic data as a pipeline demonstration only. Its
-        metrics are not evidence of real-world phishing detection performance.
+        Metrics and corpus limitations for the active classifier are published on the Model card.
+        If a deployment falls back to the synthetic demo model, its numbers verify pipeline wiring
+        only and are not evidence of real-world phishing detection.
       </p>
     </>
   );
