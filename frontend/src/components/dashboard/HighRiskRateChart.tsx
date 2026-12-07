@@ -35,7 +35,7 @@ export function HighRiskRateChart({ items }: { items: readonly AnalysisSummary[]
     items.length > 0 ? ((highCount / items.length) * 100).toFixed(1) : "0.0";
 
   const first = daily[0]?.highRatePct ?? 0;
-  const last = daily.at(-1)?.highRatePct ?? first;
+  const last = daily[daily.length - 1]?.highRatePct ?? first;
   const trendDelta = last - first;
 
   return (

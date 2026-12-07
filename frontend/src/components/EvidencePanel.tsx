@@ -1,70 +1,110 @@
-import type { AnalysisDetail } from "../types";
-import "../styles/report.css";
+import type { AnalysisDetail } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function EvidencePanel({ analysis }: { analysis: AnalysisDetail }) {
   return (
-    <div className="grid2" aria-label="Evidence panels">
-      <section className="card evidence-panel" aria-labelledby="evidence-links-heading">
-        <h3 id="evidence-links-heading">Links ({analysis.links.length})</h3>
-        {analysis.links.length === 0 ? (
-          <p className="muted">No external links found.</p>
-        ) : (
-          <ul className="plain">
-            {analysis.links.map((l, i) => (
-              <li key={i} style={{ overflowWrap: "break-word" }}>
-                <code className="mono">{l.href}</code>
-                {l.text && (
-                  <div className="muted" style={{ fontSize: "0.85rem" }}>
-                    Shown text: {l.text}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <h3 className="section-gap">Attachments ({analysis.attachments.length})</h3>
-        {analysis.attachments.length === 0 ? (
-          <p className="muted">No attachments present.</p>
-        ) : (
-          <ul className="plain">
-            {analysis.attachments.map((x, i) => (
-              <li key={i}>
-                <strong>{x.filename || "(unnamed)"}</strong>{" "}
-                <span className="muted mono" style={{ fontSize: "0.85rem" }}>
-                  ({x.content_type}, {x.size} bytes)
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="muted" style={{ fontSize: "0.85rem", marginTop: "16px", marginBottom: 0 }}>
-          Attachment contents are never opened or executed. Only metadata is shown.
-        </p>
-      </section>
-
-      <section className="card evidence-panel" aria-labelledby="evidence-auth-heading">
-        <h3 id="evidence-auth-heading">Authentication headers</h3>
-        {Object.keys(analysis.auth).length === 0 ? (
-          <p className="muted">No authentication headers recorded.</p>
-        ) : (
-          <ul className="plain">
-            {Object.entries(analysis.auth).map(([k, v]) => {
-              const val = String(v).toLowerCase();
-              const badgeClass = val === "pass" ? "badge low" : val === "fail" ? "badge high" : "badge";
-              return (
-                <li key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "4px 0" }}>
-                  <span className="muted mono" style={{ fontWeight: 600 }}>{k.toUpperCase()}</span>
-                  <span className={badgeClass}>{String(v).toUpperCase()}</span>
+    <div
+      className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+      aria-label="Evidence panels"
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Links ({analysis.links.length})</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {analysis.links.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No external links found.</p>
+          ) : (
+            <ul className="space-y-2 text-xs">
+              {analysis.links.map((l, i) => (
+                <li key={i} className="break-all rounded-md border bg-muted/30 p-2.5">
+                  <code className="font-mono text-foreground">{l.href}</code>
+                  {l.text && (
+                    <div className="mt-1 text-muted-foreground">
+                      Shown text: {l.text}
+                    </div>
+                  )}
                 </li>
-              );
-            })}
-          </ul>
-        )}
+              ))}
+            </ul>
+          )}
 
-        <h3 className="section-gap">Message preview</h3>
-        <pre className="preview">{analysis.text_preview || "(no text content)"}</pre>
-      </section>
+          <div className="border-t pt-4">
+            <h3 className="mb-2 font-heading text-sm font-medium">
+              Attachments ({analysis.attachments.length})
+            </h3>
+            {analysis.attachments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No attachments present.
+              </p>
+            ) : (
+              <ul className="space-y-1.5 text-xs">
+                {analysis.attachments.map((x, i) => (
+                  <li key={i} className="rounded-md border bg-muted/30 px-2.5 py-2">
+                    <strong className="text-foreground">
+                      {x.filename || "(unnamed)"}
+                    </strong>{" "}
+                    <span className="font-mono text-muted-foreground">
+                      ({x.content_type}, {x.size} bytes)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-muted-foreground">
+              Attachment contents are never opened or executed. Only metadata is shown.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Authentication headers</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {Object.keys(analysis.auth).length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No authentication headers recorded.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {Object.entries(analysis.auth).map(([k, v]) => {
+                const val = String(v).toLowerCase();
+                const toneClass =
+                  val === "pass"
+                    ? "border-[color-mix(in_srgb,var(--low)_30%,transparent)] bg-[var(--low-bg)] text-[var(--low)]"
+                    : val === "fail"
+                      ? "border-[color-mix(in_srgb,var(--high)_30%,transparent)] bg-[var(--high-bg)] text-[var(--high)]"
+                      : "";
+                return (
+                  <li
+                    key={k}
+                    className="flex items-center justify-between gap-3 py-2 text-xs"
+                  >
+                    <span className="font-mono font-semibold text-muted-foreground">
+                      {k.toUpperCase()}
+                    </span>
+                    <Badge variant="outline" className={`font-mono ${toneClass}`}>
+                      {String(v).toUpperCase()}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="border-t pt-4">
+            <h3 className="mb-2 font-heading text-sm font-medium">
+              Message preview
+            </h3>
+            <pre className="max-h-72 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
+              {analysis.text_preview || "(no text content)"}
+            </pre>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

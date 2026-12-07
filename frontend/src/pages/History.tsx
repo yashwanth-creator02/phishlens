@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { api } from "../api/client";
-import RiskBadge from "../components/RiskBadge";
-import { filterCases, paginate } from "../lib/cases";
-import type { AnalysisSummary, Band } from "../types";
+import { Link, useSearchParams } from "react-router-dom";
+import { RefreshCwIcon, SearchIcon } from "lucide-react";
+import { api } from "@/api/client";
+import RiskBadge from "@/components/RiskBadge";
+import { filterCases, paginate } from "@/lib/cases";
+import { cn } from "@/lib/utils";
+import type { AnalysisSummary, Band } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type SortKey = "date_desc" | "date_asc" | "risk_desc" | "risk_asc" | "subject_asc";
+type SortKey =
+  | "date_desc"
+  | "date_asc"
+  | "risk_desc"
+  | "risk_asc"
+  | "subject_asc";
 
 const SCOPE_LABEL: Record<string, string> = {
   direct: "Uploaded directly",
@@ -13,21 +24,43 @@ const SCOPE_LABEL: Record<string, string> = {
   forward_inline: "Forwarded inline",
 };
 
+function parseBandParam(raw: string | null): Band | "ALL" {
+  const upper = raw?.toUpperCase();
+  if (upper === "HIGH" || upper === "MEDIUM" || upper === "LOW") {
+    return upper;
+  }
+  return "ALL";
+}
+
 export default function History() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState<AnalysisSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [query, setQuery] = useState("");
-  const [band, setBand] = useState<Band | "ALL">("ALL");
+  const [band, setBandState] = useState<Band | "ALL">(() =>
+    parseBandParam(searchParams.get("band")),
+  );
   const [sort, setSort] = useState<SortKey>("date_desc");
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
 
+  const setBand = (next: Band | "ALL") => {
+    setBandState(next);
+    const updated = new URLSearchParams(searchParams);
+    if (next === "ALL") updated.delete("band");
+    else updated.set("band", next);
+    setSearchParams(updated, { replace: true });
+  };
+
   const load = useCallback(() => {
+    setRefreshing(true);
     setItems(null);
     setError(null);
-    api.list(100, 0)
+    api
+      .list(100, 0)
       .then((r) => {
         setItems(r.items);
         setTotal(r.total);
@@ -36,6 +69,9 @@ export default function History() {
       .catch((e) => {
         setError((e as Error).message);
         setItems([]);
+      })
+      .finally(() => {
+        setRefreshing(false);
       });
   }, []);
 
@@ -44,8 +80,6 @@ export default function History() {
   const filtered = useMemo(() => {
     if (!items) return [];
     let out = filterCases(items, { query, band });
-
-    // Sort
     out = [...out].sort((a, b) => {
       switch (sort) {
         case "date_desc":
@@ -62,11 +96,9 @@ export default function History() {
           return 0;
       }
     });
-
     return out;
   }, [items, query, band, sort]);
 
-  // Reset page when filters change
   useEffect(() => {
     setPage(1);
   }, [query, band, sort, pageSize]);
@@ -78,138 +110,168 @@ export default function History() {
   const lowCount = items?.filter((i) => i.risk_band === "LOW").length ?? 0;
   const loadedCount = items?.length ?? 0;
 
+  const filterButtons: Array<{ value: Band | "ALL"; label: string }> = [
+    { value: "ALL", label: `All (${loadedCount})` },
+    { value: "HIGH", label: `High (${highCount})` },
+    { value: "MEDIUM", label: `Medium (${medCount})` },
+    { value: "LOW", label: `Low (${lowCount})` },
+  ];
+
   return (
-    <>
-      <div className="row" style={{ alignItems: "baseline", marginBottom: "16px" }}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1>History</h1>
-          <p className="muted">Every analysis you have run, searchable and sortable by band, date or subject.</p>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            History
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Every analysis you have run, searchable and sortable by band, date, or subject.
+          </p>
         </div>
-        <div>
-          <button className="secondary" onClick={load} type="button">Refresh</button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={load}
+          disabled={refreshing}
+          type="button"
+        >
+          <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+          Refresh
+        </Button>
       </div>
 
       {error ? (
-        <div className="card high" style={{ padding: "16px" }}>
-          <p className="error" role="alert">Failed to load history: {error}</p>
-          <button onClick={load} style={{ marginTop: "8px" }} type="button">Retry</button>
-        </div>
+        <Card className="border-[color-mix(in_srgb,var(--high)_40%,transparent)]">
+          <CardContent className="flex flex-col items-start gap-3">
+            <p className="text-sm font-medium text-[var(--high)]" role="alert">
+              Failed to load history: {error}
+            </p>
+            <Button variant="outline" size="sm" onClick={load} type="button">
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          {/* Controls */}
-          <div className="controls-grid">
-            <input
-              type="search"
-              className="search-input"
-              placeholder="Search subject or sender..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search history"
-            />
+          <Card size="sm">
+            <CardContent className="flex flex-wrap items-center gap-3">
+              <div className="relative min-w-56 flex-1">
+                <SearchIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  className="pl-8"
+                  placeholder="Search subject or sender..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Search history"
+                />
+              </div>
 
-            <div className="filters" role="group" aria-label="Filter by risk band">
-              <button
-                className="filter-btn"
-                aria-pressed={band === "ALL"}
-                onClick={() => setBand("ALL")}
-                type="button"
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter by risk band"
               >
-                All ({loadedCount})
-              </button>
-              <button
-                className="filter-btn"
-                aria-pressed={band === "HIGH"}
-                onClick={() => setBand("HIGH")}
-                type="button"
-              >
-                High ({highCount})
-              </button>
-              <button
-                className="filter-btn"
-                aria-pressed={band === "MEDIUM"}
-                onClick={() => setBand("MEDIUM")}
-                type="button"
-              >
-                Medium ({medCount})
-              </button>
-              <button
-                className="filter-btn"
-                aria-pressed={band === "LOW"}
-                onClick={() => setBand("LOW")}
-                type="button"
-              >
-                Low ({lowCount})
-              </button>
-            </div>
+                {filterButtons.map((btn) => {
+                  const active = band === btn.value;
+                  return (
+                    <Button
+                      key={btn.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      aria-pressed={active}
+                      onClick={() => setBand(btn.value)}
+                    >
+                      {btn.label}
+                    </Button>
+                  );
+                })}
+              </div>
 
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-              aria-label="Sort by"
-              className="select-input"
-            >
-              <option value="date_desc">Newest first</option>
-              <option value="date_asc">Oldest first</option>
-              <option value="risk_desc">Highest risk</option>
-              <option value="risk_asc">Lowest risk</option>
-              <option value="subject_asc">Subject A-Z</option>
-            </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortKey)}
+                  aria-label="Sort by"
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value="date_desc">Newest first</option>
+                  <option value="date_asc">Oldest first</option>
+                  <option value="risk_desc">Highest risk</option>
+                  <option value="risk_asc">Lowest risk</option>
+                  <option value="subject_asc">Subject A-Z</option>
+                </select>
 
-            <select
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-              aria-label="Page size"
-              className="select-input"
-            >
-              <option value={10}>10 per page</option>
-              <option value={20}>20 per page</option>
-              <option value={50}>50 per page</option>
-              <option value={100}>100 per page</option>
-            </select>
-          </div>
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  aria-label="Page size"
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value={10}>10 per page</option>
+                  <option value={20}>20 per page</option>
+                  <option value={50}>50 per page</option>
+                  <option value={100}>100 per page</option>
+                </select>
+              </div>
+            </CardContent>
+          </Card>
 
-          {/* Content states */}
           {items === null ? (
-            <div role="status" aria-busy="true">
+            <div className="space-y-2.5" role="status" aria-busy="true">
               <span className="sr-only">Loading history</span>
-              <div className="skeleton-row" />
-              <div className="skeleton-row" />
-              <div className="skeleton-row" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
             </div>
           ) : items.length === 0 ? (
-            <div className="empty-state">
-              <p className="muted" style={{ fontSize: "1.05rem" }}>Nothing analysed yet.</p>
-              <p className="muted">Upload an email from the dashboard to get started.</p>
-              <Link to="/" className="btn" style={{ marginTop: "16px", textDecoration: "none" }}>
-                Go to dashboard
-              </Link>
-            </div>
+            <Card>
+              <CardContent className="flex flex-col items-center py-10 text-center">
+                <p className="text-sm font-medium">Nothing analysed yet.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Upload an email from the dashboard to get started.
+                </p>
+                <Button asChild size="sm" className="mt-4">
+                  <Link to="/">Go to dashboard</Link>
+                </Button>
+              </CardContent>
+            </Card>
           ) : filteredTotal === 0 ? (
-            <div className="empty-state">
-              <p className="muted" style={{ fontSize: "1.05rem" }}>No entries match the current filters.</p>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setQuery("");
-                  setBand("ALL");
-                }}
-                style={{ marginTop: "12px" }}
-                type="button"
-              >
-                Clear filters
-              </button>
-            </div>
+            <Card>
+              <CardContent className="flex flex-col items-center py-10 text-center">
+                <p className="text-sm font-medium">
+                  No entries match the current filters.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    setQuery("");
+                    setBand("ALL");
+                  }}
+                  type="button"
+                >
+                  Clear filters
+                </Button>
+              </CardContent>
+            </Card>
           ) : (
             <>
-              <p className="muted" style={{ marginTop: "16px", display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span>
                   Showing {rows.length} of {filteredTotal} entries
                   {total > 100 ? ` · Total records: ${total}` : ""}
                 </span>
                 {(query !== "" || band !== "ALL") && (
-                  <button
-                    className="link"
+                  <Button
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0 text-xs"
                     onClick={() => {
                       setQuery("");
                       setBand("ALL");
@@ -217,60 +279,79 @@ export default function History() {
                     type="button"
                   >
                     Clear filters
-                  </button>
+                  </Button>
                 )}
-              </p>
-              <div className="analysis-list">
-                {rows.map((a) => (
-                  <Link key={a.id} to={`/analyses/${a.id}`} className={`analysis-row ${a.risk_band.toLowerCase()}`}>
-                    <div>
-                      <RiskBadge band={a.risk_band} score={a.risk_score} />
-                    </div>
-                    <div>
-                      <div className="analysis-row-subject" title={a.subject || "(no subject)"}>
-                        {a.subject || "(no subject)"}
-                      </div>
-                      <div className="analysis-row-sender" title={`${a.sender_name ? `${a.sender_name} ` : ""}<${a.sender_address}>`}>
-                        {a.sender_name ? `${a.sender_name} ` : ""}
-                        <span className="mono">&lt;{a.sender_address}&gt;</span>
-                      </div>
-                    </div>
-                    <div className="muted" style={{ fontSize: "0.85rem" }}>
-                      {SCOPE_LABEL[a.scope] ?? a.scope}
-                    </div>
-                    <div className="analysis-row-meta">
-                      {new Date(a.created_at + "Z").toLocaleString()}
-                    </div>
-                  </Link>
-                ))}
               </div>
 
-              {/* Pagination */}
-              <nav className="pagination" aria-label="Pagination">
-                <button
-                  className="secondary"
+              <Card>
+                <CardContent className="divide-y divide-border py-0">
+                  {rows.map((a) => (
+                    <Link
+                      key={a.id}
+                      to={`/analyses/${a.id}`}
+                      className={cn(
+                        "grid grid-cols-1 items-center gap-2 px-1 py-3.5 transition-colors hover:bg-muted/60 md:grid-cols-[135px_minmax(0,1fr)_175px_160px] md:gap-4",
+                      )}
+                    >
+                      <div>
+                        <RiskBadge band={a.risk_band} score={a.risk_score} />
+                      </div>
+                      <div className="min-w-0">
+                        <div
+                          className="truncate text-sm font-medium text-foreground"
+                          title={a.subject || "(no subject)"}
+                        >
+                          {a.subject || "(no subject)"}
+                        </div>
+                        <div
+                          className="truncate text-xs text-muted-foreground"
+                          title={`${a.sender_name ? `${a.sender_name} ` : ""}<${a.sender_address}>`}
+                        >
+                          {a.sender_name ? `${a.sender_name} ` : ""}
+                          <span className="font-mono">&lt;{a.sender_address}&gt;</span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {SCOPE_LABEL[a.scope] ?? a.scope}
+                      </div>
+                      <div className="font-mono text-xs text-muted-foreground md:text-right">
+                        {new Date(a.created_at + "Z").toLocaleString()}
+                      </div>
+                    </Link>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <nav
+                className="flex items-center justify-center gap-3 pt-2"
+                aria-label="Pagination"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   type="button"
                 >
                   Previous
-                </button>
-                <span className="muted">
+                </Button>
+                <span className="text-xs text-muted-foreground tabular-nums">
                   Page {Math.min(page, pages)} of {pages}
                 </span>
-                <button
-                  className="secondary"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={page >= pages}
                   onClick={() => setPage((p) => Math.min(pages, p + 1))}
                   type="button"
                 >
                   Next
-                </button>
+                </Button>
               </nav>
             </>
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
