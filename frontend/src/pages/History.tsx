@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { RefreshCwIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { api } from "@/api/client";
+import { useRefresh } from "@/lib/refresh";
 import RiskBadge from "@/components/RiskBadge";
 import { filterCases, paginate } from "@/lib/cases";
 import { cn } from "@/lib/utils";
@@ -34,10 +35,10 @@ function parseBandParam(raw: string | null): Band | "ALL" {
 
 export default function History() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { refreshKey, setRefreshing } = useRefresh();
   const [items, setItems] = useState<AnalysisSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
 
   const [query, setQuery] = useState("");
   const [band, setBandState] = useState<Band | "ALL">(() =>
@@ -73,9 +74,11 @@ export default function History() {
       .finally(() => {
         setRefreshing(false);
       });
-  }, []);
+  }, [setRefreshing]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+  }, [load, refreshKey]);
 
   const filtered = useMemo(() => {
     if (!items) return [];
@@ -119,25 +122,13 @@ export default function History() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            History
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Every analysis you have run, searchable and sortable by band, date, or subject.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={load}
-          disabled={refreshing}
-          type="button"
-        >
-          <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
-          Refresh
-        </Button>
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          History
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Every analysis you have run, searchable and sortable by band, date, or subject.
+        </p>
       </div>
 
       {error ? (

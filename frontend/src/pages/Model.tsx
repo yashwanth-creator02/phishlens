@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { RefreshCwIcon } from "lucide-react";
 import { api } from "@/api/client";
+import { useRefresh } from "@/lib/refresh";
 import type { ModelInfo } from "@/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -12,39 +11,44 @@ const fmt = (v?: number) =>
   typeof v === "number" ? v.toFixed(4) : "not measured";
 
 export default function ModelPage() {
+  const { refreshKey, setRefreshing } = useRefresh();
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let live = true;
+    setRefreshing(true);
     api
       .model()
-      .then(setModel)
-      .catch((e) => setError((e as Error).message));
-  }, []);
+      .then((m) => {
+        if (!live) return;
+        setModel(m);
+        setError(null);
+      })
+      .catch((e) => {
+        if (live) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (live) setRefreshing(false);
+      });
+    return () => {
+      live = false;
+      setRefreshing(false);
+    };
+  }, [refreshKey, setRefreshing]);
 
   const metricEntries = model ? Object.entries(model.metrics) : [];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Model card
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Active scoring model from <code className="font-mono">GET /api/model</code>:
-            training source, metrics, band thresholds, and limitations.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => window.location.reload()}
-          type="button"
-        >
-          <RefreshCwIcon />
-          Refresh
-        </Button>
+    <div className="flex min-w-0 flex-col gap-5">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          Model card
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Active scoring model from <code className="font-mono">GET /api/model</code>:
+          training source, metrics, band thresholds, and limitations.
+        </p>
       </div>
 
       {error && (
@@ -73,34 +77,38 @@ export default function ModelPage() {
                 <CardTitle id="model-identity-heading">Active model</CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
-                <dl className="grid gap-2 text-sm">
-                  <div className="flex flex-wrap justify-between gap-2 border-b pb-2">
-                    <dt className="text-muted-foreground">Algorithm</dt>
-                    <dd className="font-semibold">{model.algorithm}</dd>
-                  </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-b pb-2">
-                    <dt className="text-muted-foreground">Version tag</dt>
-                    <dd>
-                      <code className="font-mono text-xs">{model.version_tag}</code>
+                <dl className="flex min-w-0 flex-col gap-2 text-sm">
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
+                    <dt className="shrink-0 text-muted-foreground">Algorithm</dt>
+                    <dd className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+                      {model.algorithm}
                     </dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-b pb-2">
-                    <dt className="text-muted-foreground">Feature count</dt>
-                    <dd className="font-mono">{model.n_features}</dd>
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
+                    <dt className="shrink-0 text-muted-foreground">Version tag</dt>
+                    <dd className="min-w-0 [overflow-wrap:anywhere]">
+                      <code className="font-mono text-xs [overflow-wrap:anywhere]">
+                        {model.version_tag}
+                      </code>
+                    </dd>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 border-b pb-2">
-                    <dt className="text-muted-foreground">Trained at</dt>
-                    <dd className="text-xs">
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
+                    <dt className="shrink-0 text-muted-foreground">Feature count</dt>
+                    <dd className="font-mono tabular-nums">{model.n_features}</dd>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
+                    <dt className="shrink-0 text-muted-foreground">Trained at</dt>
+                    <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">
                       {model.trained_at
                         ? new Date(model.trained_at).toLocaleString()
                         : "Not recorded"}
                     </dd>
                   </div>
-                  <div className="flex flex-col gap-1 pt-1">
+                  <div className="flex min-w-0 flex-col gap-1 pt-1">
                     <dt className="text-muted-foreground">Training data source</dt>
                     <dd
                       className={cn(
-                        "text-xs font-semibold break-words",
+                        "min-w-0 text-xs font-semibold [overflow-wrap:anywhere]",
                         model.data_source.startsWith("synthetic") &&
                           "text-[var(--high)]",
                       )}
@@ -327,7 +335,7 @@ export default function ModelPage() {
                         </tbody>
                       </table>
                     </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                       Measured on {model.out_of_sample.measured_on}. At the{" "}
                       {model.out_of_sample.band_boundary?.threshold ?? "band"} band
                       boundary it is recall{" "}

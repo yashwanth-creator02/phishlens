@@ -6,7 +6,7 @@ Forward a suspicious email to the PhishLens bot address; get a **Low / Medium / 
 **verified against evidence actually found in the email** before they are shown.
 
 > Status: **v0.2.0** - a working end-to-end explainable triage system (parser -> 65 features across 6 groups -> model -> SHAP ->
-> verified reasons -> API -> web UI) with 144 backend and 49 frontend unit tests, plus a Playwright smoke test. Inbound
+> verified reasons -> API -> web UI) with 144 backend and 51 frontend unit tests, plus a Playwright smoke test. Inbound
 > forwarding is active via Cloudflare Email Routing on `phislens.dpdns.org`. The released model is `xgboost-corpus-20261112-s7`,
 > an XGBoost over the 65 features, fitted on modern mailbox mail, Nazario pre-2024 phishing, and Kaggle CEAS 2008 / 419 scam corpora.
 > It measures a false-positive rate of 0.018 on held-out 2026 mail from that inbox, with phishing recall 0.770 and ROC-AUC 0.967.
@@ -62,7 +62,7 @@ python -m uvicorn app.main:app --reload --port 8000      # API docs: http://loca
 # 2) frontend (second terminal)
 cd frontend
 npm install
-npm test                                                 # 49 Vitest tests
+npm test                                                 # 51 Vitest tests
 npm run test:e2e                                         # Playwright smoke (signed-in part needs E2E_EMAIL/E2E_PASSWORD)
 npm run dev                                              # http://localhost:5173  (proxies /api to :8000)
 ```

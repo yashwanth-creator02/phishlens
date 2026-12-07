@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "@/api/client";
+import { useRefresh } from "@/lib/refresh";
 import type { Health, ModelInfo } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Status() {
+  const { refreshKey, setRefreshing } = useRefresh();
   const [health, setHealth] = useState<Health | null>(null);
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -13,20 +15,26 @@ export default function Status() {
 
   useEffect(() => {
     let live = true;
+    setRefreshing(true);
     Promise.all([api.health(), api.model()])
       .then(([h, m]) => {
         if (!live) return;
         setHealth(h);
         setModel(m);
+        setError(null);
         setCheckedAt(new Date().toLocaleString());
       })
       .catch((e) => {
         if (live) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (live) setRefreshing(false);
       });
     return () => {
       live = false;
+      setRefreshing(false);
     };
-  }, []);
+  }, [refreshKey, setRefreshing]);
 
   if (error) {
     return (
@@ -104,8 +112,8 @@ export default function Status() {
             <CardTitle>API Service</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-2.5 text-sm">
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
+            <dl className="flex min-w-0 flex-col gap-2.5 text-sm">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
                 <dt className="text-muted-foreground">State</dt>
                 <dd>
                   <Badge
@@ -124,7 +132,7 @@ export default function Status() {
                   </Badge>
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
                 <dt className="text-muted-foreground">Model loaded</dt>
                 <dd>
                   <Badge
@@ -140,20 +148,20 @@ export default function Status() {
                   </Badge>
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
                 <dt className="text-muted-foreground">Auth mode</dt>
                 <dd className="font-mono text-xs">{health.auth_mode}</dd>
               </div>
               {health.model && (
-                <div className="flex items-center justify-between gap-2 border-b pb-2">
-                  <dt className="text-muted-foreground">Active model</dt>
-                  <dd className="font-mono text-xs">{health.model}</dd>
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <dt className="shrink-0 text-muted-foreground">Active model</dt>
+                  <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{health.model}</dd>
                 </div>
               )}
               {health.detail && (
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col gap-1">
                   <dt className="text-muted-foreground">Detail</dt>
-                  <dd className="text-xs">{health.detail}</dd>
+                  <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">{health.detail}</dd>
                 </div>
               )}
             </dl>
@@ -165,22 +173,22 @@ export default function Status() {
             <CardTitle>Classifier Model</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-2.5 text-sm">
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
-                <dt className="text-muted-foreground">Version tag</dt>
-                <dd className="font-mono text-xs">{model.version_tag}</dd>
+            <dl className="flex min-w-0 flex-col gap-2.5 text-sm">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Version tag</dt>
+                <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{model.version_tag}</dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
-                <dt className="text-muted-foreground">Algorithm</dt>
-                <dd className="font-mono text-xs">{model.algorithm.toUpperCase()}</dd>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Algorithm</dt>
+                <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{model.algorithm.toUpperCase()}</dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-b pb-2">
-                <dt className="text-muted-foreground">Feature vector</dt>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Feature vector</dt>
                 <dd className="font-mono text-xs">{model.n_features} features</dd>
               </div>
-              <div className="flex flex-col gap-1 border-b pb-2">
+              <div className="flex min-w-0 flex-col gap-1 border-b pb-2">
                 <dt className="text-muted-foreground">Data source</dt>
-                <dd className="text-xs break-words">{model.data_source}</dd>
+                <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">{model.data_source}</dd>
               </div>
               {model.trained_at && (
                 <div className="flex items-center justify-between gap-2">

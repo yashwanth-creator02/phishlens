@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckIcon, CopyIcon, MailIcon, RefreshCwIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, MailIcon } from "lucide-react";
 import { api } from "@/api/client";
+import { useRefresh } from "@/lib/refresh";
 import { useForwardingAlias } from "@/hooks/useForwardingAlias";
 import type { AnalysisSummary } from "@/types";
 import RiskBadge from "@/components/RiskBadge";
@@ -33,6 +34,7 @@ const RECENT_COUNT = 5;
 export default function Dashboard() {
   const nav = useNavigate();
   const aliasState = useForwardingAlias();
+  const { refreshKey, setRefreshing: setGlobalRefreshing } = useRefresh();
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [items, setItems] = useState<AnalysisSummary[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -49,6 +51,7 @@ export default function Dashboard() {
 
   const load = useCallback(() => {
     setRefreshing(true);
+    setGlobalRefreshing(true);
     setItems(null);
     setError(null);
     api
@@ -64,10 +67,13 @@ export default function Dashboard() {
       })
       .finally(() => {
         setRefreshing(false);
+        setGlobalRefreshing(false);
       });
-  }, []);
+  }, [setGlobalRefreshing]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+  }, [load, refreshKey]);
 
   const loadedItems = items ?? [];
   const recent = loadedItems.slice(0, RECENT_COUNT);
@@ -75,25 +81,13 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Triage dashboard
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Analyse an email, check the current risk mix, and open any past result from history.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={load}
-          disabled={refreshing}
-          type="button"
-        >
-          <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </Button>
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          Triage dashboard
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Analyse an email, check the current risk mix, and open any past result from history.
+        </p>
       </div>
 
       {/* Forwarding Banner */}

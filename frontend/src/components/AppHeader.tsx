@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
-import { MenuIcon, MoonIcon, SunIcon } from "lucide-react";
+import { MenuIcon, MoonIcon, RefreshCwIcon, SunIcon } from "lucide-react";
+import { useRefresh } from "@/lib/refresh";
 import { useTheme } from "@/lib/theme";
 import { getRouteMeta } from "@/components/nav-config";
 import { NavUser } from "@/components/NavUser";
@@ -22,6 +23,7 @@ import {
 export function AppHeader() {
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
+  const { refreshing, triggerRefresh } = useRefresh();
   const { openMobile, setOpenMobile } = useSidebar();
   const meta = getRouteMeta(pathname);
 
@@ -70,7 +72,24 @@ export function AppHeader() {
         </Breadcrumb>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={triggerRefresh}
+          disabled={refreshing}
+          aria-label="Refresh"
+          title="Refresh current view"
+        >
+          <RefreshCwIcon
+            className={refreshing ? "animate-spin" : undefined}
+            aria-hidden="true"
+          />
+          <span className="hidden sm:inline">
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </span>
+        </Button>
         <Button
           type="button"
           variant="ghost"

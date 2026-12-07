@@ -46,13 +46,14 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: /expand sidebar/i })).toBeInTheDocument();
   });
 
-  it("renders theme toggle button and toggles theme", () => {
+  it("renders theme toggle and refresh button in the header", () => {
     renderShell("/");
     const toggle = screen.getByRole("button", { name: /theme/i });
     expect(toggle).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-pressed");
     fireEvent.click(toggle);
     expect(toggle).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /refresh/i })).toBeInTheDocument();
   });
 
   it("updates page title and header breadcrumb per route without stealing focus", () => {

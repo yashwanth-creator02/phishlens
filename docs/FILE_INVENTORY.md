@@ -111,6 +111,7 @@ legitimate bank alert.
 | `src/types.ts` | Response types shared across pages |
 | `src/lib/utils.ts` | `cn` class-name merge helper (`clsx` + `tailwind-merge`) |
 | `src/lib/theme.tsx` | `ThemeProvider` / `useTheme`: light/dark state, `localStorage` sync, `d` hotkey guarded outside typing targets (`theme.test.tsx`) |
+| `src/lib/refresh.tsx` | `RefreshProvider` / `useRefresh`: header refresh trigger shared across data-fetching routes (`refresh.test.tsx`) |
 | `src/lib/cases.ts` | Search, filter, sort, pagination helpers (unit tested) |
 | `src/lib/analytics.ts` | Daily volume, 7-day high-risk rate, and risk-band mix aggregations for Dashboard Recharts (`analytics.test.ts`) |
 | `src/hooks/useForwardingAlias.ts` | Alias endpoint result as a discriminated state: verified, unverified, unconfigured, error |

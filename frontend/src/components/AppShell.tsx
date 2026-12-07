@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { RefreshProvider } from "@/lib/refresh";
 import { ThemeProvider } from "@/lib/theme";
 import { AppHeader } from "@/components/AppHeader";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -31,7 +32,7 @@ function ShellInner() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 outline-none"
+          className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-4 outline-none"
         >
           <Outlet />
         </main>
@@ -47,13 +48,15 @@ function ShellInner() {
 export function AppShell() {
   return (
     <ThemeProvider>
-      <TooltipProvider delayDuration={0}>
-        <ToastProvider>
-          <ConfirmProvider>
-            <ShellInner />
-          </ConfirmProvider>
-        </ToastProvider>
-      </TooltipProvider>
+      <RefreshProvider>
+        <TooltipProvider delayDuration={0}>
+          <ToastProvider>
+            <ConfirmProvider>
+              <ShellInner />
+            </ConfirmProvider>
+          </ToastProvider>
+        </TooltipProvider>
+      </RefreshProvider>
     </ThemeProvider>
   );
 }

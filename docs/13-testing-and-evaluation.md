@@ -23,7 +23,7 @@ placeholder model's band as a statement about the deployed service.
 
 | Command | Scope | Result |
 |---|---|---|
-| `cd frontend; npm test` | Vitest + Testing Library across the API client, case helpers, analytics helpers, theme provider, delta UI primitive, shell, dashboard, history, model card, login, profile, and feature table | 49 tests in 12 files |
+| `cd frontend; npm test` | Vitest + Testing Library across the API client, case helpers, analytics helpers, theme provider, refresh context, delta UI primitive, shell, dashboard, history, model card, login, profile, and feature table | 51 tests in 13 files |
 | `cd frontend; npm run build` | type-check plus production bundle | passes |
 | `cd frontend; npm run test:e2e` | Playwright smoke against a dev server | 1 passed; signed-in journey skips without `E2E_EMAIL` / `E2E_PASSWORD` |
 | `cd frontend; npm run test:e2e` with `E2E_BASE_URL` set to the deployment | Playwright smoke against production | 2 passed |

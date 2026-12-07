@@ -17,7 +17,7 @@ The design bet: an explanation the user can check is worth more than a slightly 
 | Piece | State |
 |---|---|
 | End-to-end pipeline | Parse -> 65 features -> calibrated XGBoost -> SHAP -> verified reasons -> store |
-| Web UI (React + TypeScript) | Six screens plus analysis detail and login behind a floating collapsible sidebar (Tailwind CSS v4, Radix UI, Recharts) in a light or dark theme; 49 unit tests and a Playwright smoke suite |
+| Web UI (React + TypeScript) | Six screens plus analysis detail and login behind a floating collapsible sidebar (Tailwind CSS v4, Radix UI, Recharts) in a light or dark theme; 51 unit tests and a Playwright smoke suite |
 | Auth and storage | Supabase Auth (JWT verified in the backend) and Postgres with Row-Level Security |
 | Deployment | Frontend on Vercel, backend on Render free tier, Supabase for auth and database |
 | Training and evaluation | Public corpora -> dedupe -> grouped split -> train -> calibrate -> report; 144 backend tests pass (1 live-only Supabase test skips without credentials) |
