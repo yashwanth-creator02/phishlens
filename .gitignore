@@ -39,3 +39,6 @@ frontend/playwright-report/
 # Project-local agent skills (installed tooling, not project source)
 .agents/
 skills-lock.json
+
+# Isolated git worktrees
+.worktrees/
