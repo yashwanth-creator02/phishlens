@@ -68,6 +68,10 @@ class ModelInfo(BaseModel):
     metrics: dict
     data_source: str
     n_features: int
+    # Recorded at training time. The model card shows the test split's size, because a metric means
+    # nothing without the set it was measured on.
+    n_samples: int | None = None
+    split: dict | None = None
 
 
 class AliasOut(BaseModel):

@@ -19,6 +19,12 @@ domain-macro rate is 0.472. It also scores 2008-era phishing as safe, because th
 only as legitimate mail. The method and every measurement are in
 `docs/22-training-methodology-and-measurements.md`.
 
+Training fits five candidates (`logistic_regression`, `random_forest`, `extra_trees`, `hist_gradient_boosting`,
+`xgboost`) on a 70% fit / 10% validation / 20% test group split, calibrates every one, and reports the mean, median
+and majority vote of their calibrated probabilities with an exact McNemar test against the selected model. That
+aggregate is **evaluation only**: `backend/release/model/` stays one classifier with one calibrator and one SHAP path.
+Design: `docs/superpowers/specs/2026-12-07-multi-model-evaluation-design.md`.
+
 ## Stack
 
 - Backend: Python 3.11+ (CI and Docker use 3.12), FastAPI, SQLAlchemy 2, Pydantic Settings, scikit-learn, XGBoost, SHAP, joblib.
@@ -32,7 +38,7 @@ only as legitimate mail. The method and every measurement are in
 |---|---|
 | `backend/app/` | FastAPI app, API routes, config, DB models/repository, ingestion, feature extraction, model registry, SHAP reasons, risk bands, analysis service |
 | `backend/training/` | Synthetic/corpus data generation and model training entry point |
-| `backend/tests/` | Pytest suite (137 pass; one live-only Supabase RLS test skips without credentials) |
+| `backend/tests/` | Pytest suite (143 pass; one live-only Supabase RLS test skips without credentials) |
 | `backend/release/` | The audited model the Docker image serves; empty until a release passes the privacy audit |
 | `backend/data/sample_emails/` | Demo `.eml` files used by the UI and tests |
 | `frontend/src/` | React pages, components, typed API client |
@@ -182,6 +188,13 @@ Also upload at least one sample email through the UI or API and confirm a scored
 
 - Real-corpus evaluation is measured on 2003-2007 research corpora with one grouped split and no confidence interval
   (grouped F1 0.948, PR-AUC 0.990; see `docs/17-real-corpus-evaluation.md`). It does not validate the shipped model.
+- No aggregate has been trained or scored on the real corpora yet. The five-candidate run and its aggregate were
+  verified end to end on the synthetic pipeline and on the API test fixtures only, so no aggregate number may be
+  quoted. The released model and every number attached to it are unchanged.
+- The API tests train a placeholder model on the synthetic generator; its band for a hand-written legitimate sample
+  (`legit_newsletter.eml` reads MEDIUM, score 44, on a 1,400-message fit) is not stable across training
+  configurations. The suite asserts model-robust invariants instead (legitimate mail is never HIGH; sender history
+  grows exactly when the band is LOW). Do not read that model's band as a statement about the deployed service.
 - The corpora-trained model **does not work on modern legitimate mail**: FPR 0.999 on 2,216 received messages from a
   real 2020-2026 inbox, and removing the era features does not fix it. Cause, ablation and options are in
   `docs/21-modern-corpus-evaluation-plan.md`; do not quote an accuracy claim for modern mail.

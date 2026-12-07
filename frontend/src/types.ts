@@ -47,6 +47,8 @@ export interface ModelInfo {
   metrics: Record<string, number>;
   data_source: string;
   n_features: number;
+  n_samples?: number | null;
+  split?: { fit?: number; validation?: number; test?: number; mode?: string } | null;
 }
 
 export interface Health {

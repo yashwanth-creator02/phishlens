@@ -62,7 +62,7 @@ Generated or downloaded content is deliberately absent: `backend/.venv/`, `backe
 | `training/train.py` | Training entry point, model selection, calibration, reports; takes several corpus directories; the temporal split, the validation-set operating points and the seed sweep live here |
 | `training/format_features.py` | The format-only fingerprint of a message - header names, Date and Message-ID shape, charset, MIME structure, line endings, Received-chain length - used to find a provider shortcut |
 | `training/evaluate.py` | Grouped-split evaluation, cold start, random-split baseline |
-| `training/evaluate_modern.py` | Modern-mailbox evaluation with leakage guard and dual thresholds |
+| `training/evaluate_modern.py` | Modern-mailbox evaluation with leakage guard and dual thresholds; scores every candidate and their aggregate when the model carries `members/` |
 | `scripts/verify_rls.py` | Live Supabase RLS isolation check in both directions |
 | `scripts/audit_model.py` | Publish gate: scans a model directory for sender domains, addresses and subject words |
 | `scripts/release_model.py` | Audits a candidate, then copies it into `backend/release/model/` |
@@ -89,6 +89,7 @@ Generated or downloaded content is deliberately absent: `backend/.venv/`, `backe
 | `test_download_kaggle.py` | CSV-to-`.eml` conversion, hostile header values, manifest verification |
 | `test_download_phishing_pot.py` | Date-header filtering, year thresholds, and phishing@pot shortcut masking tests |
 | `test_evaluate_modern.py` | Leakage guard, dual-threshold metrics, domain-macro FPR, corpus-label collisions |
+| `test_training_ensemble.py` | 70/10/20 split by group, the five-candidate set, aggregation rules, exact McNemar, per-candidate modern-mail scoring |
 | `test_rls_contract.py` | Live-only PostgreSQL RLS contract (skips without credentials) |
 | `test_email_verification.py` | The alias gate: unconfirmed 403, confirmed 200, unconfigured 503, and no alias row on refusal |
 | `test_raw_storage.py` | Raw .eml storage in Supabase Storage with RLS and local filesystem fallback, object deletion and batch purge |
@@ -164,7 +165,7 @@ legitimate bank alert.
 | `presentation/` | Review-1 deck and the script that edits it |
 | `datasets/README.md` | Corpus provenance and licensing notes |
 | `original/` | First project idea and early architecture notes |
-| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope design and the task plan it produced |
+| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope design and the task plan it produced; `2026-12-07-multi-model-evaluation-design.md` covers the five-candidate aggregate and the model-card caveat |
 | `demo_training_report_SYNTHETIC.md` | Recorded demo-model training output |
 | `frontend_refinement_report.md` | UI overhaul notes |
 

@@ -13,19 +13,22 @@ As of the `xgboost-corpus-20261110-s7` build there are **65 features in 6 groups
 
 ## 1. Model selection and training parameters
 
-Training fits three candidate models on the same fit split and picks one on the validation split, never on test.
+Training fits five candidate models on the same fit split and picks one on the validation split, never on test.
+Every candidate is also calibrated and aggregated for the evaluation report; the aggregate is not served.
 
 | Item | Value |
 |---|---|
-| Candidates | `logistic_regression`, `random_forest`, `xgboost` |
+| Candidates | `logistic_regression`, `random_forest`, `extra_trees`, `hist_gradient_boosting`, `xgboost` |
 | Selection rule | highest rounded macro-F1 on validation, subject to `fpr <= 0.03`; tie broken by ROC-AUC |
 | Fallback | if no candidate meets the FPR ceiling, the best macro-F1 candidate is used anyway |
 | FPR ceiling | `0.03` (`FPR_CEILING` in `backend/training/train.py`) |
-| Calibration | `IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1)` fitted on the validation split |
+| Calibration | `IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1)` fitted on the validation split, once per candidate |
+| Aggregation | mean, median and majority vote of the candidates' calibrated probabilities (`aggregate()`, test set only) |
+| Paired test | exact McNemar of the aggregate against the selected model (`mcnemar()`) |
 | SHAP background | 100 rows sampled from the fit split (`models/active/background.npy`, shape `100 x 65`) |
 | Random seed | `7` |
 | Split unit | campaign URL host for phishing, sender domain for ham (`GroupShuffleSplit`) |
-| Split sizes | fit 60% / validation 15% / test 25% of the grouped dataset |
+| Split sizes | fit 70% / validation 10% / test 20% of the groups (message shares are printed and differ when one group is large) |
 | Corpus exclusions | messages whose sender domain is `spamassassin.taint.org` (633 messages) |
 
 ### Candidate hyperparameters
@@ -47,6 +50,26 @@ Random forest:
 | `min_samples_leaf` | 2 |
 | `class_weight` | `balanced` |
 | `n_jobs` | -1 |
+| `random_state` | seed |
+
+Extra trees:
+
+| Parameter | Value |
+|---|---|
+| `n_estimators` | 300 |
+| `min_samples_leaf` | 2 |
+| `class_weight` | `balanced` |
+| `n_jobs` | -1 |
+| `random_state` | seed |
+
+Histogram gradient boosting:
+
+| Parameter | Value |
+|---|---|
+| `max_iter` | 300 |
+| `max_depth` | 4 |
+| `learning_rate` | 0.08 |
+| `class_weight` | `balanced` |
 | `random_state` | seed |
 
 XGBoost:
@@ -76,7 +99,7 @@ The currently active artifact is `xgboost-corpus-20261110-s7`. Its calibrated he
 | LOW band | score `<= 29` (`band_low_max`) |
 | MEDIUM band | score `30-69` |
 | HIGH band | score `>= 70` (`band_high_min`) |
-| Reason minimum contribution | `0.10` for XGBoost and logistic regression, `0.02` for random forest (`REASON_MIN`) |
+| Reason minimum contribution | `0.10` for XGBoost, logistic regression and histogram gradient boosting, `0.02` for random forest and extra trees (`REASON_MIN`); an unlisted algorithm falls back to `0.10` |
 | Reason evidence rule | a reason is shown only when its claim verifies against the parsed email; otherwise the generic fallback reason is used |
 | Sender history minimum | 3 trusted messages before behavioural deviations are trusted (`min_history`) |
 | Sender history update | only LOW-risk analyses; text centroid EMA `alpha = 0.2`; style vector 128 hash buckets over char trigrams |

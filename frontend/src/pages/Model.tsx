@@ -108,13 +108,26 @@ export default function ModelPage() {
                 <li>
                   {model.data_source.startsWith("synthetic")
                     ? "Bundled model is trained on synthetic data as a pipeline demonstration only. Its metrics are not evidence of real-world phishing detection performance."
-                    : "Reported metrics come from the recorded training run. Treat them as test-set figures, not a promise on new mail."}
+                    : "Reported metrics come from the recorded training run, on its own test split. Treat them as test-set figures, not a promise on new mail."}
                 </li>
+                {!model.data_source.startsWith("synthetic") && (
+                  <li>
+                    That test split is drawn from the same corpora as training and about half of it is
+                    phishing, while a real inbox is a few percent phishing. So the precision above is not
+                    precision on an inbox: at the measured false-positive rate, mail that is 2% phishing
+                    yields roughly one true alarm for every two false ones. Measured out of sample on 2,865
+                    legitimate messages from 2026, the same model catches 77% of phishing at a 1.8%
+                    false-positive rate (docs/22, section 9).
+                  </li>
+                )}
+                {!model.data_source.startsWith("synthetic") && (
+                  <li>
+                    This model was fitted on one modern inbox and on a phishing corpus that ends in 2025.
+                    It misses some phishing, and it has no experience of a second mailbox, a different
+                    provider, or non-English mail.
+                  </li>
+                )}
                 <li>
-                  {model.data_source.startsWith("synthetic")
-                    ? "The corpus-trained model measures a 1.8% false-positive rate on 2,865 held-out legitimate messages from a modern inbox, and catches 77% of held-out phishing. One inbox, one provider, one point in time: a floor, not a population estimate."
-                    : "This model was fitted on one modern inbox and on a phishing corpus that ends in 2025. It misses some phishing, and its false-positive rate is higher for financial and transactional mail than for ordinary mail."}
-                </li>                <li>
                   Sender history updates only from known-good uploads and LOW-risk results. MEDIUM
                   and HIGH messages never train the behavioural profile.
                 </li>
@@ -141,7 +154,14 @@ export default function ModelPage() {
                 <p className="muted">No metrics recorded for this model.</p>
               ) : (
                 <table className="list small metric-table">
-                  <caption>Metrics recorded at training time</caption>
+                  <caption>
+                    Metrics recorded at training time
+                    {model.split?.test
+                      ? ` on ${model.split.test.toLocaleString()} held-out messages (fit ${(
+                          model.split.fit ?? 0
+                        ).toLocaleString()}, validation ${(model.split.validation ?? 0).toLocaleString()}, split by sender domain and campaign)`
+                      : ""}
+                  </caption>
                   <thead>
                     <tr>
                       <th>Metric</th>
@@ -167,7 +187,7 @@ export default function ModelPage() {
               <p className="muted" style={{ fontSize: "0.9rem", marginTop: "16px" }}>
                 {model.data_source.startsWith("synthetic")
                   ? "Do not claim model quality from a synthetic demo model. Real-corpus evaluation is reported separately and is not shown as a product guarantee."
-                  : "These are the training-run figures on its own test split. The measured behaviour on modern mail, with its false-positive rate and the gates it misses, is in docs/21-modern-corpus-evaluation-plan.md and is not shown here as a product guarantee."}
+                  : "These are the training-run figures on its own test split, and every candidate model's figures sit beside them in the training report. The held-out measurement, with its false-positive rate and the promotion gates it misses, is in docs/22 and is not shown here as a product guarantee."}
               </p>
             </section>
           </div>

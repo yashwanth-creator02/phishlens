@@ -258,3 +258,13 @@ python -m scripts.audit_model --model models-eval/<tag> --mailbox data/raw/mailb
 ```
 
 Training without `--activate` writes a candidate and leaves the serving model alone.
+
+## What the multi-model report does not measure
+
+Section 8 of this page records that the HIGH band saturates at probability 1.0. `training/train.py` now
+also fits four further candidates, calibrates each of them, and reports the mean, median and majority
+vote of their calibrated probabilities with an exact McNemar test against the selected model
+(`docs/21` section 20). That machinery has been verified end to end on the synthetic pipeline, including
+the modern-mail table in `evaluate_modern.py`. No real-corpus aggregate has been trained or scored yet,
+so there is no aggregate number to quote, and the released artifact is unchanged: it is still one model
+with one calibrator and one SHAP path.

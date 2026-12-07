@@ -20,7 +20,8 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
+from scipy.stats import binomtest
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (accuracy_score, average_precision_score, brier_score_loss, confusion_matrix, f1_score,
@@ -32,8 +33,13 @@ from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, GROUPS
 
 from . import corpus, synthetic
 
-REASON_MIN = {"xgboost": 0.10, "logistic_regression": 0.10, "random_forest": 0.02}
+REASON_MIN = {"xgboost": 0.10, "logistic_regression": 0.10, "random_forest": 0.02,
+              "extra_trees": 0.02, "hist_gradient_boosting": 0.10}
 FPR_CEILING = 0.03
+# 70% fit, 20% test, 10% validation. Shares are counted in GROUPS (sender domain / campaign), so the
+# message shares printed by the run differ whenever one group is large.
+TEST_SIZE = 0.20
+VAL_SIZE = 0.10
 
 
 def metrics(y, p, thr=0.5) -> dict:
@@ -52,10 +58,44 @@ def make_models(y_fit, seed):
         "logistic_regression": LogisticRegression(max_iter=2000, C=1.0, class_weight="balanced"),
         "random_forest": RandomForestClassifier(n_estimators=300, max_depth=12, min_samples_leaf=2,
                                                 class_weight="balanced", n_jobs=-1, random_state=seed),
+        "extra_trees": ExtraTreesClassifier(n_estimators=300, min_samples_leaf=2, class_weight="balanced",
+                                            n_jobs=-1, random_state=seed),
+        "hist_gradient_boosting": HistGradientBoostingClassifier(max_iter=300, max_depth=4, learning_rate=0.08,
+                                                                 class_weight="balanced", random_state=seed),
         "xgboost": XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.08, subsample=0.9, colsample_bytree=0.9,
                                  scale_pos_weight=(len(y_fit) - pos) / pos, eval_metric="logloss", n_jobs=2,
                                  random_state=seed, verbosity=0),
     }
+
+
+def aggregate(probs: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """Combine the candidates' calibrated probabilities, one array per rule.
+
+    The members are calibrated first, on their own, because their raw scores do not share a
+    scale: a logistic regression's probability and a boosted tree's are both in [0, 1] but not
+    comparably sharp, so averaging them raw lets the sharpest model decide.
+    """
+    stack = np.vstack([probs[name] for name in sorted(probs)])
+    return {"mean": stack.mean(axis=0),
+            "median": np.median(stack, axis=0),
+            "vote": ((stack >= 0.5).mean(axis=0) >= 0.5).astype(float)}
+
+
+def mcnemar(y, p_a, p_b, thr: float = 0.5) -> dict:
+    """Exact McNemar on two models' paired predictions.
+
+    Both models see the same test messages, so the only informative comparison is on the
+    messages where exactly one of them is right. A binomial test on that discordant count
+    says whether the difference is bigger than a coin toss.
+    """
+    y = np.asarray(y)
+    a_right = (np.asarray(p_a) >= thr) == y
+    b_right = (np.asarray(p_b) >= thr) == y
+    a_only = int(np.sum(a_right & ~b_right))
+    b_only = int(np.sum(b_right & ~a_right))
+    total = a_only + b_only
+    return {"a_right_only": a_only, "b_right_only": b_only,
+            "p_value": 1.0 if total == 0 else float(binomtest(a_only, total, 0.5).pvalue)}
 
 
 def split_groups(groups, test_size, seed):
@@ -63,7 +103,14 @@ def split_groups(groups, test_size, seed):
     return next(gss.split(np.zeros(len(groups)), groups=groups))
 
 
-def split_temporal(groups, dates, test_size=0.25, val_size=0.2):
+def split_grouped(groups, seed, test_size=TEST_SIZE, val_size=VAL_SIZE):
+    """70/20/10 over groups: 20% of the groups test, 10% of the whole validate, the rest fits."""
+    rest, test = split_groups(groups, test_size, seed)
+    fit_i, val_i = split_groups(groups[rest], val_size / (1.0 - test_size), seed)
+    return rest[fit_i], rest[val_i], test
+
+
+def split_temporal(groups, dates, test_size=TEST_SIZE, val_size=VAL_SIZE):
     """Split by time: the oldest mail fits, a later slice validates, the newest tests.
 
     A group is placed by its EARLIEST date, so a campaign that spans years never
@@ -155,42 +202,60 @@ def operating_points(y, p, fpr_targets=(0.01, 0.05), calibrator=None) -> dict:
 
 
 def fit_and_evaluate(X, y, groups, dates, seed: int, split_mode: str) -> dict:
-    """Fit every candidate, pick one on validation, calibrate it, measure it.
+    """Fit every candidate, pick one on validation, calibrate every candidate, measure them all.
 
-    Returns the fitted model, the calibrator, the partitions and the numbers, so
-    that the same pipeline can be run again with another seed and the two can be
-    compared.
+    The selected model is the one that ships. Every candidate is also calibrated and aggregated,
+    because one model's test score is not a reading of what the feature set can do, and because a
+    10% validation set cannot reliably rank five models that sit within a point of each other.
+
+    Returns the fitted models, their calibrators, the partitions and the numbers, so that the same
+    pipeline can be run again with another seed and the two can be compared.
     """
     if split_mode == "temporal":
         fit, val, test = split_temporal(groups, dates)
     else:
-        rest, test = split_groups(groups, 0.25, seed)
-        fit_i, val_i = split_groups(groups[rest], 0.2, seed)
-        fit, val = rest[fit_i], rest[val_i]
+        fit, val, test = split_grouped(groups, seed)
 
     Xf, yf, Xv, yv, Xt, yt = X[fit], y[fit], X[val], y[val], X[test], y[test]
     models = make_models(yf, seed)
-    results_val, results_test = {}, {}
+    results_val, results_test, calibrators = {}, {}, {}
+    pv, pt, cv, ct = {}, {}, {}, {}
     for name, m in models.items():
         m.fit(Xf, yf)
-        results_val[name] = metrics(yv, m.predict_proba(Xv)[:, 1])
-        results_test[name] = metrics(yt, m.predict_proba(Xt)[:, 1])
+        pv[name] = m.predict_proba(Xv)[:, 1]
+        pt[name] = m.predict_proba(Xt)[:, 1]
+        results_val[name] = metrics(yv, pv[name])
+        results_test[name] = metrics(yt, pt[name])
+        calibrators[name] = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(pv[name], yv)
+        cv[name] = calibrators[name].predict(pv[name])
+        ct[name] = calibrators[name].predict(pt[name])
 
     # selection on the validation split: best macro F1 subject to FPR ceiling, tie -> ROC-AUC
     ok = {k: v for k, v in results_val.items() if v["fpr"] <= FPR_CEILING} or results_val
     best = max(ok, key=lambda k: (round(ok[k]["f1_macro"], 4), ok[k]["roc_auc"]))
     model = models[best]
-    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(model.predict_proba(Xv)[:, 1], yv)
-    p_test_cal = iso.predict(model.predict_proba(Xt)[:, 1])
+    iso = calibrators[best]
+    p_test_cal = ct[best]
     selected_test = metrics(yt, p_test_cal)
     # The operating point is chosen on validation, on the RAW probabilities: the calibrator is
     # monotone, so it does not change the ranking, and a threshold taken from calibrated
     # validation scores would be fitted on the very data it is measured against.
-    ops = operating_points(yv, model.predict_proba(Xv)[:, 1], calibrator=iso)
+    ops = operating_points(yv, pv[best], calibrator=iso)
+
+    # The aggregate. Equal weights, and the aggregate's operating points come from its own
+    # calibrated validation probabilities, so the threshold is not fitted on test either.
+    ensemble_val = {rule: metrics(yv, p) for rule, p in aggregate(cv).items()}
+    ensemble_test = {rule: metrics(yt, p) for rule, p in aggregate(ct).items()}
+    ensemble_ops = operating_points(yv, aggregate(cv)["mean"])
+    paired = mcnemar(yt, aggregate(ct)["mean"], ct[best])
     return {"fit": fit, "val": val, "test": test, "models": models, "model": model, "iso": iso,
             "best": best, "results_val": results_val, "results_test": results_test,
+            "calibrators": calibrators, "calibrated_test": {n: metrics(yt, p) for n, p in ct.items()},
             "selected_test": selected_test, "operating_points": ops,
+            "ensemble_val": ensemble_val, "ensemble_test": ensemble_test,
+            "ensemble_operating_points": ensemble_ops, "paired_test": paired,
             "X": (Xf, yf, Xv, yv, Xt, yt)}
+
 
 
 def check_activation_allowed(provenance: dict, allow_personal_data: bool) -> None:
@@ -444,12 +509,23 @@ def main(argv=None) -> dict:
     results_val, results_test = chosen["results_val"], chosen["results_test"]
     selected_test = chosen["selected_test"]
     ops = chosen["operating_points"]
+    calibrators = chosen["calibrators"]
+    calibrated_test = chosen["calibrated_test"]
+    ensemble_test = chosen["ensemble_test"]
+    ensemble_ops = chosen["ensemble_operating_points"]
+    paired = chosen["paired_test"]
     provenance["split_mode"] = args.split
     provenance["seeds"] = seeds
     for name, idx in (("fit", fit), ("validation", val), ("test", test)):
         if len(idx):
             ph = int(y[idx].sum())
-            print(f"  {name}: {len(idx)} messages, {ph} phishing, {len(idx) - ph} legitimate")
+            print(f"  {name}: {len(idx)} messages ({len(idx) / len(y):.1%}), {ph} phishing, "
+                  f"{len(idx) - ph} legitimate")
+    print("  candidates on test, after their own isotonic calibration: " + ", ".join(
+        f"{n} F1 {m['f1_macro']:.3f}" for n, m in calibrated_test.items()))
+    print("  aggregate on test: " + ", ".join(f"{r} F1 {m['f1_macro']:.3f}" for r, m in ensemble_test.items()))
+    print(f"  exact McNemar, aggregate vs {best}: {paired['a_right_only']} vs {paired['b_right_only']} "
+          f"discordant, p = {paired['p_value']:.4f}")
     if ops:
         print(f"operating points on validation: " + ", ".join(
             f"FPR<={k.split('_')[1]}: threshold {v['score_threshold']} "
@@ -484,6 +560,16 @@ def main(argv=None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, out / "model.joblib")
     joblib.dump(iso, out / "calibrator.joblib")
+    # Every candidate, for the multi-model evaluation. These stay out of release/model/ because
+    # scripts/release_model.py copies an explicit file list; a release still carries one model.
+    members_dir = out / "members"
+    members_dir.mkdir(exist_ok=True)
+    for name, member in chosen["models"].items():
+        joblib.dump(member, members_dir / f"{name}.joblib")
+        joblib.dump(calibrators[name], members_dir / f"{name}.calibrator.joblib")
+    (members_dir / "index.json").write_text(json.dumps(
+        {"members": list(chosen["models"]), "voting": list(chosen["models"]),
+         "aggregation": "mean of per-member isotonic-calibrated probabilities"}, indent=2))
     # The SHAP background is a published artifact, so it is sampled only from non-personal rows:
     # a vector drawn from someone's real mail is derived personal data even without any text in it.
     bg_pool = np.arange(len(Xf))
@@ -505,9 +591,14 @@ def main(argv=None) -> dict:
             "feature_names": FEATURE_NAMES, "data_source": data_source, "n_samples": int(len(y)),
             "split": {"fit": len(fit), "validation": len(val), "test": len(test), "mode": args.split},
             "operating_points": ops,
+            "ensemble": {"members": list(chosen["models"]), "aggregation": "mean of calibrated probabilities",
+                         "operating_points": ensemble_ops,
+                         "test": {k: float(v) for k, v in ensemble_test["mean"].items()
+                                  if k not in ("tn", "fp", "fn", "tp")},
+                         "paired_vs_selected": paired},
             "seed_sweep": sweep,
             "training": provenance,
-            "reason_min_contribution": REASON_MIN[best], "fpr_ceiling": FPR_CEILING,
+            "reason_min_contribution": REASON_MIN.get(best, 0.10), "fpr_ceiling": FPR_CEILING,
             "metrics": {k: float(v) for k, v in selected_test.items() if not k in ("tn", "fp", "fn", "tp")}}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     active = Path(args.out) / "active"
@@ -521,6 +612,8 @@ def main(argv=None) -> dict:
     rep_dir = Path(args.reports)
     rep_dir.mkdir(parents=True, exist_ok=True)
     full = {"meta": meta, "validation": results_val, "test": results_test, "selected_calibrated_test": selected_test,
+            "candidates_calibrated_test": calibrated_test, "aggregate_test": ensemble_test,
+            "aggregate_operating_points": ensemble_ops, "paired_test": paired,
             "operating_points": ops, "seed_sweep": sweep, "ablation_xgboost": ablation}
     (rep_dir / "training_report.json").write_text(json.dumps(full, indent=2))
     (rep_dir / "training_report.md").write_text(render_report(full, data_source))
@@ -542,8 +635,26 @@ def render_report(full: dict, data_source: str) -> str:
     s = full["selected_calibrated_test"]
     lines += ["", "## Selected model after isotonic calibration (test)", "",
               "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols), "| " + " | ".join(f"{s[c]:.3f}" for c in cols) + " |",
-              "", f"Confusion matrix (TN, FP, FN, TP): {s['tn']}, {s['fp']}, {s['fn']}, {s['tp']}", "",
-              "## Ablation (XGBoost, drop one feature group)", "", "| dropped group | macro F1 | ROC-AUC |", "|---|---|---|"]
+              "", f"Confusion matrix (TN, FP, FN, TP): {s['tn']}, {s['fp']}, {s['fn']}, {s['tp']}", ""]
+    if full.get("candidates_calibrated_test"):
+        lines += ["## Every candidate after its own isotonic calibration (test)", "",
+                  "Each candidate is calibrated on the validation split before it is compared or aggregated.", "",
+                  "| model | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+        for k, v in full["candidates_calibrated_test"].items():
+            lines.append(f"| {k} | " + " | ".join(f"{v[c]:.3f}" for c in cols) + " |")
+        lines += ["", "## Aggregate of the calibrated candidates (test)", "",
+                  "| aggregation | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+        for k, v in full["aggregate_test"].items():
+            lines.append(f"| {k} | " + " | ".join(f"{v[c]:.3f}" for c in cols) + " |")
+        p = full.get("paired_test") or {}
+        if p:
+            lines += ["", f"Exact McNemar, aggregate vs the selected model, on the same test messages: "
+                          f"{p['a_right_only']} messages only the aggregate gets right, "
+                          f"{p['b_right_only']} only the selected model, p = {p['p_value']:.4f}. "
+                          f"Above 0.05 means the difference is not distinguishable from a coin toss."]
+        lines += ["", "The aggregate is not served: the released artifact stays one model with one SHAP path. "
+                      "Treat these rows as the reading of the feature set, not as a shipped model."]
+    lines += ["", "## Ablation (XGBoost, drop one feature group)", "", "| dropped group | macro F1 | ROC-AUC |", "|---|---|---|"]
     for g, v in full["ablation_xgboost"].items():
         lines.append(f"| {g} | {v['f1_macro']:.3f} | {v['roc_auc']:.3f} |")
     return "\n".join(lines) + "\n"

@@ -98,7 +98,9 @@ python -m training.evaluate_modern --model-dir models # score on modern mail -> 
 `download_datasets` and `download_kaggle` fetch the corpora themselves (no manual download) and are rerunnable; `evaluate` trains a
 throwaway comparator in memory and never touches the serving model in `backend/models/`. `training.train` writes a
 candidate model directory and leaves `models/active` alone unless you pass `--activate`, so an offline run cannot
-replace the serving model.
+replace the serving model. It fits five candidates on a 70/10/20 group split, calibrates each one, and
+`reports/training_report.md` lists every candidate and their aggregate beside the selected model; the aggregate is
+for evaluation only and is never served. `evaluate_modern` repeats that comparison on modern mail.
 
 See [docs/datasets/README.md](docs/datasets/README.md) for provenance and split rules, and
 [docs/08-ml-pipeline.md](docs/08-ml-pipeline.md) for the feature set, splits, behavioural benchmark, and evaluation plan.
