@@ -3,6 +3,8 @@ import { api } from "../api/client";
 import type { ModelInfo } from "../types";
 import "../styles/report.css";
 
+const fmt = (v?: number) => (typeof v === "number" ? v.toFixed(4) : "not measured");
+
 export default function ModelPage() {
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,9 +117,8 @@ export default function ModelPage() {
                     That test split is drawn from the same corpora as training and about half of it is
                     phishing, while a real inbox is a few percent phishing. So the precision above is not
                     precision on an inbox: at the measured false-positive rate, mail that is 2% phishing
-                    yields roughly one true alarm for every two false ones. Measured out of sample on 2,865
-                    legitimate messages from 2026, the same model catches 77% of phishing at a 1.8%
-                    false-positive rate (docs/22, section 9).
+                    yields roughly one true alarm for every two false ones. On mail the model has never
+                    seen, it catches 75% of phishing at a 1.8% false-positive rate, not 97% (table below).
                   </li>
                 )}
                 {!model.data_source.startsWith("synthetic") && (
@@ -184,10 +185,54 @@ export default function ModelPage() {
                   </tbody>
                 </table>
               )}
+              {model.out_of_sample && !model.data_source.startsWith("synthetic") && (
+                <>
+                  <table className="list small metric-table" style={{ marginTop: "16px" }}>
+                    <caption>
+                      Measured out of sample, at {model.out_of_sample.threshold ?? "the classifier threshold"}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th>Metric</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="mono">fpr</td>
+                        <td className="mono">{fmt(model.out_of_sample.fpr)}</td>
+                      </tr>
+                      <tr>
+                        <td className="mono">recall</td>
+                        <td className="mono">{fmt(model.out_of_sample.recall)}</td>
+                      </tr>
+                      <tr>
+                        <td className="mono">f1 (both sets pooled)</td>
+                        <td className="mono">{fmt(model.out_of_sample.f1_pooled)}</td>
+                      </tr>
+                      <tr>
+                        <td className="mono">roc_auc</td>
+                        <td className="mono">{fmt(model.out_of_sample.roc_auc)}</td>
+                      </tr>
+                      <tr>
+                        <td className="mono">pr_auc</td>
+                        <td className="mono">{fmt(model.out_of_sample.pr_auc)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="muted" style={{ fontSize: "0.9rem" }}>
+                    Measured on {model.out_of_sample.measured_on}. At the {model.out_of_sample.band_boundary?.threshold ?? "band"}{" "}
+                    band boundary it is recall {fmt(model.out_of_sample.band_boundary?.recall)} at a{" "}
+                    {fmt(model.out_of_sample.band_boundary?.fpr)} false-positive rate. Source:{" "}
+                    {model.out_of_sample.source}. Compare the two tables: the same model loses its accuracy when
+                    the mail is not from the corpora it was trained on.
+                  </p>
+                </>
+              )}
               <p className="muted" style={{ fontSize: "0.9rem", marginTop: "16px" }}>
                 {model.data_source.startsWith("synthetic")
                   ? "Do not claim model quality from a synthetic demo model. Real-corpus evaluation is reported separately and is not shown as a product guarantee."
-                  : "These are the training-run figures on its own test split, and every candidate model's figures sit beside them in the training report. The held-out measurement, with its false-positive rate and the promotion gates it misses, is in docs/22 and is not shown here as a product guarantee."}
+                  : "The first table is the training run's own test split, which is drawn from the training corpora; the second is the same model on mail outside them. Every candidate model's figures sit beside these in the training report, and the promotion gates the model misses are in docs/22."}
               </p>
             </section>
           </div>

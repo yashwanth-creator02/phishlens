@@ -49,6 +49,17 @@ export interface ModelInfo {
   n_features: number;
   n_samples?: number | null;
   split?: { fit?: number; validation?: number; test?: number; mode?: string } | null;
+  out_of_sample?: {
+    measured_on?: string;
+    threshold?: string;
+    recall?: number;
+    fpr?: number;
+    f1_pooled?: number;
+    roc_auc?: number;
+    pr_auc?: number;
+    band_boundary?: { threshold?: string; recall?: number; fpr?: number } | null;
+    source?: string;
+  } | null;
 }
 
 export interface Health {

@@ -1,4 +1,6 @@
 import base64
+import json
+from pathlib import Path
 
 from app.api.limits import MAX_MESSAGE_BYTES
 
@@ -136,6 +138,19 @@ def test_model_endpoint(client):
     # The model card shows how big the test split was, because a metric means nothing without it.
     assert m["n_samples"] > 0
     assert m["split"]["test"] > 0 and m["split"]["mode"] in ("grouped", "temporal")
+
+
+def test_released_model_card_reports_the_out_of_sample_measurement():
+    # The shipped artifact is annotated by hand after evaluation, so guard the annotation the model
+    # card renders beside the training figures: a missing block silently drops the honest column.
+    meta = json.loads((Path(__file__).resolve().parents[1] / "release" / "model" / "meta.json")
+                      .read_text(encoding="utf-8"))
+    oos = meta["out_of_sample"]
+    for key in ("recall", "fpr", "f1_pooled", "roc_auc", "pr_auc"):
+        assert 0 < oos[key] <= 1, (key, oos[key])
+    assert oos["recall"] < meta["metrics"]["recall"], "out-of-sample recall must not flatter the test split"
+    assert oos["fpr"] < meta["metrics"]["fpr"]
+    assert oos["band_boundary"]["threshold"] and oos["source"].startswith("docs/22")
 
 
 def test_forwarding_endpoint_publishes_the_domain_but_not_an_alias(client):

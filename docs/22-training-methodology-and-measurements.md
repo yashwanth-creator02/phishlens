@@ -160,6 +160,8 @@ from 0.10 to 0.98. The perturbation has to be one that leaves the message meanin
 ## 9. The measurements
 
 Every figure says which data it was measured on. The data it was measured on matters more than the number.
+The model card at `/model` shows the training run's own test split and this out-of-sample measurement side by
+side, from `release/model/meta.json`'s `out_of_sample` block; a model without that block shows only the first table.
 
 | metric | data it was measured on | threshold | value | 95% interval |
 |---|---|---|---|---|

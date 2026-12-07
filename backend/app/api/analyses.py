@@ -162,4 +162,5 @@ def model_info(bundle: ModelBundle = Depends(active_model)) -> ModelInfo:
     return ModelInfo(version_tag=m["version_tag"], algorithm=m["algorithm"], trained_at=m.get("trained_at"),
                      metrics=m.get("metrics", {}), data_source=m.get("data_source", "unknown"),
                      n_features=len(m["feature_names"]),
-                     n_samples=m.get("n_samples"), split=m.get("split"))
+                     n_samples=m.get("n_samples"), split=m.get("split"),
+                     out_of_sample=m.get("out_of_sample"))
