@@ -138,6 +138,10 @@ def test_model_endpoint(client):
     # The model card shows how big the test split was, because a metric means nothing without it.
     assert m["n_samples"] > 0
     assert m["split"]["test"] > 0 and m["split"]["mode"] in ("grouped", "temporal")
+    # ... and which candidates the served model beat, each with its own calibrated test metrics.
+    assert len(m["candidates"]) == 5
+    assert [c["name"] for c in m["candidates"] if c["selected"]] == [m["algorithm"]]
+    assert all("recall" in c["test"] and "fpr" in c["test"] for c in m["candidates"])
 
 
 def test_released_model_card_reports_the_out_of_sample_measurement():

@@ -49,6 +49,13 @@ export interface ModelInfo {
   n_features: number;
   n_samples?: number | null;
   split?: { fit?: number; validation?: number; test?: number; mode?: string } | null;
+  candidates?: Array<{
+    name: string;
+    selected?: boolean;
+    calibration?: string;
+    params?: Record<string, string | number | boolean>;
+    test?: Record<string, number>;
+  }> | null;
   out_of_sample?: {
     measured_on?: string;
     threshold?: string;

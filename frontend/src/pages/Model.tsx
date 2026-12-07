@@ -185,6 +185,62 @@ export default function ModelPage() {
                   </tbody>
                 </table>
               )}
+              {model.candidates && model.candidates.length > 0 && (
+                <>
+                  <table className="list small metric-table" style={{ marginTop: "24px" }}>
+                    <caption>
+                      Every candidate fitted in this run, each calibrated on the validation split, scored
+                      on the same test split
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th>Candidate</th>
+                        <th>Recall</th>
+                        <th>FPR</th>
+                        <th>F1 macro</th>
+                        <th>ROC-AUC</th>
+                        <th>Brier</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {model.candidates.map((c) => (
+                        <tr key={c.name}>
+                          <td>
+                            <div className="mono">
+                              {c.name}
+                              {c.selected ? " (active)" : ""}
+                            </div>
+                            <div className="muted" style={{ fontSize: "0.8rem" }}>
+                              {Object.entries(c.params ?? {})
+                                .map(([k, v]) => `${k}=${v}`)
+                                .join(", ")}
+                            </div>
+                          </td>
+                          <td className="mono">{fmt(c.test?.recall)}</td>
+                          <td className="mono">{fmt(c.test?.fpr)}</td>
+                          <td className="mono">{fmt(c.test?.f1_macro)}</td>
+                          <td className="mono">{fmt(c.test?.roc_auc)}</td>
+                          <td className="mono">{fmt(c.test?.brier)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="muted" style={{ fontSize: "0.9rem" }}>
+                    The candidates share the training rows, the test split and the metric code, so their
+                    figures are directly comparable. Selection happens on the validation split by macro F1
+                    subject to the false-positive ceiling, never on test; the row marked active is the one
+                    this deployment serves.
+                  </p>
+                </>
+              )}
+              {!model.candidates?.length && (
+                <p className="muted" style={{ fontSize: "0.9rem", marginTop: "16px" }}>
+                  This artifact records a single model: it was trained before the candidate comparison was
+                  written into the artifact. Training fits five candidates (logistic_regression,
+                  random_forest, extra_trees, hist_gradient_boosting, xgboost) and the next training run
+                  records each one's calibrated figures here.
+                </p>
+              )}
               {model.out_of_sample && !model.data_source.startsWith("synthetic") && (
                 <>
                   <table className="list small metric-table" style={{ marginTop: "16px" }}>

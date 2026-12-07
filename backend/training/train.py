@@ -16,6 +16,7 @@ import json
 import shutil
 import time
 from datetime import UTC, datetime
+from math import isfinite
 from pathlib import Path
 
 import joblib
@@ -36,6 +37,26 @@ from . import corpus, synthetic
 REASON_MIN = {"xgboost": 0.10, "logistic_regression": 0.10, "random_forest": 0.02,
               "extra_trees": 0.02, "hist_gradient_boosting": 0.10}
 FPR_CEILING = 0.03
+
+
+def non_default_params(est) -> dict:
+    """Only the settings that differ from the estimator's defaults.
+
+    get_params() returns every parameter including sklearn's own defaults, and a model card that
+    lists penalty=deprecated and warm_start=false shows noise instead of the choices made here.
+    """
+    try:
+        defaults = type(est)().get_params()
+    except Exception:
+        defaults = {}
+    out = {}
+    for k, v in est.get_params().items():
+        # Plain scalars only, and never NaN/inf: the model card is served as strict JSON.
+        if type(v) not in (int, float, str, bool) or (type(v) is float and not isfinite(v)):
+            continue
+        if defaults.get(k, object()) != v:
+            out[k] = v
+    return out
 # 70% fit, 20% test, 10% validation. Shares are counted in GROUPS (sender domain / campaign), so the
 # message shares printed by the run differ whenever one group is large.
 TEST_SIZE = 0.20
@@ -587,6 +608,16 @@ def main(argv=None) -> dict:
     provenance["background_rows"] = int(len(bg_pick))
     provenance["background_rows_personal"] = personal_in_background
     provenance["fit_rows_personal"] = int(personal[fit].sum()) if personal is not None else 0
+    # Every candidate, for the model card: the served model is one of several fits, and a reader
+    # cannot judge the selection without seeing what it beat.
+    candidate_meta = [
+        {"name": name, "selected": name == best,
+         "calibration": "isotonic on the validation split",
+         "params": non_default_params(m),
+         "test": {k: float(v) for k, v in chosen["calibrated_test"][name].items()
+                  if k not in ("tn", "fp", "fn", "tp")}}
+        for name, m in chosen["models"].items()
+    ]
     meta = {"version_tag": tag, "algorithm": best, "trained_at": datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="seconds"),
             "feature_names": FEATURE_NAMES, "data_source": data_source, "n_samples": int(len(y)),
             "split": {"fit": len(fit), "validation": len(val), "test": len(test), "mode": args.split},
@@ -598,6 +629,7 @@ def main(argv=None) -> dict:
                          "paired_vs_selected": paired},
             "seed_sweep": sweep,
             "training": provenance,
+            "candidates": candidate_meta,
             "reason_min_contribution": REASON_MIN.get(best, 0.10), "fpr_ceiling": FPR_CEILING,
             "metrics": {k: float(v) for k, v in selected_test.items() if not k in ("tn", "fp", "fn", "tp")}}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
