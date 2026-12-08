@@ -7,7 +7,7 @@ import re
 from app.ingestion.email_parser import ParsedEmail
 
 from . import lexicons as lx
-from .common import ExtractionContext, clip, count_hits, log1p
+from .common import ExtractionContext, clip, count_hits, count_non_negated_hits, log1p
 
 GROUP = "text"
 NAMES = ["urgency_score", "threat_score", "credential_phrase_flag", "financial_terms_ratio",
@@ -38,12 +38,14 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
     nwords = max(1, len(words))
     urg = count_hits(low, lx.URGENCY_PHRASES)
     thr = count_hits(low, lx.THREAT_PHRASES)
-    cred = count_hits(low, lx.CREDENTIAL_PHRASES)
+    cred = count_non_negated_hits(low, lx.CREDENTIAL_PHRASES)
+    generic_greetings = count_hits(low, lx.GENERIC_GREETINGS)
     fin = sum(1 for w in words if w.lower() in lx.FINANCIAL_TERMS)
     letters = [c for c in original if c.isalpha()]
     caps = sum(1 for c in letters if c.isupper()) / max(1, len(letters))
     subj_letters = [c for c in p.subject if c.isalpha()]
     subj_caps = sum(1 for c in subj_letters if c.isupper()) / max(1, len(subj_letters))
+    loud_subject = len(subj_letters) >= 4 and subj_caps >= 0.5
     f = {
         "urgency_score": clip(len(urg) / 3.0, 0, 1),
         "threat_score": clip(len(thr) / 3.0, 0, 1),
@@ -54,7 +56,8 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
         "exclaim_count": min(10, original.count("!")) / 10.0,
         "readability_score": flesch(original) / 100.0,
         "text_length": min(1.0, log1p(len(words)) / 8.0),
-        "generic_greeting": float(any(p in low for p in lx.GENERIC_GREETINGS)),
+        "generic_greeting": float(bool(generic_greetings)),
     }
-    ev = {"urgency_phrases": urg[:3], "threat_phrases": thr[:3], "credential_phrases": cred[:3]}
+    ev = {"urgency_phrases": urg[:3], "threat_phrases": thr[:3], "credential_phrases": cred[:3],
+          "generic_greetings": generic_greetings[:2], "loud_subject": loud_subject}
     return f, ev

@@ -81,3 +81,12 @@ def test_score_members_reports_every_candidate_and_the_aggregate():
     assert rows["m_high"]["fpr_at_probability_0_5"] == 0.5
     assert rows["m_low"]["fpr_at_probability_0_5"] == 0.25
     assert rows["aggregate_mean"]["fpr_at_probability_0_5"] == 0.5
+
+
+def test_sigmoid_calibrator_fits_monotone_probabilities_without_hard_saturation():
+    p_val = np.array([0.05, 0.1, 0.2, 0.8, 0.9, 0.99])
+    y_val = np.array([0, 0, 0, 1, 1, 1])
+    cal = train.fit_calibrator(p_val, y_val, method="sigmoid")
+    preds = cal.predict(np.array([0.01, 0.5, 0.99]))
+    assert preds[0] < preds[1] < preds[2]
+    assert 0.0 < preds[0] and preds[2] < 1.0

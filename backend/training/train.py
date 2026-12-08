@@ -31,6 +31,7 @@ from sklearn.model_selection import GroupShuffleSplit
 from xgboost import XGBClassifier
 
 from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, GROUPS
+from app.ml.registry import SigmoidCalibrator
 
 from . import corpus, synthetic
 
@@ -222,7 +223,14 @@ def operating_points(y, p, fpr_targets=(0.01, 0.05), calibrator=None) -> dict:
     return out
 
 
-def fit_and_evaluate(X, y, groups, dates, seed: int, split_mode: str) -> dict:
+def fit_calibrator(p_val, y_val, method: str = "isotonic"):
+    if method == "sigmoid":
+        return SigmoidCalibrator().fit(np.asarray(p_val, dtype=float), np.asarray(y_val, dtype=int))
+    return IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(p_val, y_val)
+
+
+def fit_and_evaluate(X, y, groups, dates, seed: int, split_mode: str,
+                     calibration_method: str = "isotonic") -> dict:
     """Fit every candidate, pick one on validation, calibrate every candidate, measure them all.
 
     The selected model is the one that ships. Every candidate is also calibrated and aggregated,
@@ -247,7 +255,7 @@ def fit_and_evaluate(X, y, groups, dates, seed: int, split_mode: str) -> dict:
         pt[name] = m.predict_proba(Xt)[:, 1]
         results_val[name] = metrics(yv, pv[name])
         results_test[name] = metrics(yt, pt[name])
-        calibrators[name] = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(pv[name], yv)
+        calibrators[name] = fit_calibrator(pv[name], yv, method=calibration_method)
         cv[name] = calibrators[name].predict(pv[name])
         ct[name] = calibrators[name].predict(pt[name])
 
@@ -340,6 +348,8 @@ def main(argv=None) -> dict:
     ap.add_argument("--limit", type=int, default=None, help="max emails per class (corpus mode)")
     ap.add_argument("--split", choices=["grouped", "temporal"], default="grouped",
                     help="grouped = random over groups; temporal = oldest fit, later validation, newest test")
+    ap.add_argument("--calibration", choices=["isotonic", "sigmoid"], default="isotonic",
+                    help="probability calibration method fitted on the validation split")
     ap.add_argument("--seeds", default=None,
                     help="comma separated seeds to sweep, e.g. 7,8,9. The first one is the published candidate")
     ap.add_argument("--out", default="models")
@@ -502,7 +512,7 @@ def main(argv=None) -> dict:
     seeds = [int(s) for s in (args.seeds or str(args.seed)).split(",") if s.strip()]
     runs = []
     for seed in seeds:
-        run = fit_and_evaluate(X, y, groups, dates, seed, args.split)
+        run = fit_and_evaluate(X, y, groups, dates, seed, args.split, args.calibration)
         runs.append(run)
         print(f"  seed {seed}: {run['best']}  test macro F1 {run['selected_test']['f1_macro']:.3f}  "
               f"ROC-AUC {run['selected_test']['roc_auc']:.3f}")
@@ -536,13 +546,14 @@ def main(argv=None) -> dict:
     ensemble_ops = chosen["ensemble_operating_points"]
     paired = chosen["paired_test"]
     provenance["split_mode"] = args.split
+    provenance["calibration_method"] = args.calibration
     provenance["seeds"] = seeds
     for name, idx in (("fit", fit), ("validation", val), ("test", test)):
         if len(idx):
             ph = int(y[idx].sum())
             print(f"  {name}: {len(idx)} messages ({len(idx) / len(y):.1%}), {ph} phishing, "
                   f"{len(idx) - ph} legitimate")
-    print("  candidates on test, after their own isotonic calibration: " + ", ".join(
+    print(f"  candidates on test, after their own {args.calibration} calibration: " + ", ".join(
         f"{n} F1 {m['f1_macro']:.3f}" for n, m in calibrated_test.items()))
     print("  aggregate on test: " + ", ".join(f"{r} F1 {m['f1_macro']:.3f}" for r, m in ensemble_test.items()))
     print(f"  exact McNemar, aggregate vs {best}: {paired['a_right_only']} vs {paired['b_right_only']} "
@@ -612,7 +623,7 @@ def main(argv=None) -> dict:
     # cannot judge the selection without seeing what it beat.
     candidate_meta = [
         {"name": name, "selected": name == best,
-         "calibration": "isotonic on the validation split",
+         "calibration": f"{args.calibration} on the validation split",
          "params": non_default_params(m),
          "test": {k: float(v) for k, v in chosen["calibrated_test"][name].items()
                   if k not in ("tn", "fp", "fn", "tp")}}
@@ -664,12 +675,13 @@ def render_report(full: dict, data_source: str) -> str:
               "| model | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
     for k, v in full["test"].items():
         lines.append(f"| {k} | " + " | ".join(f"{v[c]:.3f}" for c in cols) + " |")
+    cal_method = ((full["meta"].get("training") or {}).get("calibration_method")) or "isotonic"
     s = full["selected_calibrated_test"]
-    lines += ["", "## Selected model after isotonic calibration (test)", "",
+    lines += ["", f"## Selected model after {cal_method} calibration (test)", "",
               "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols), "| " + " | ".join(f"{s[c]:.3f}" for c in cols) + " |",
               "", f"Confusion matrix (TN, FP, FN, TP): {s['tn']}, {s['fp']}, {s['fn']}, {s['tp']}", ""]
     if full.get("candidates_calibrated_test"):
-        lines += ["## Every candidate after its own isotonic calibration (test)", "",
+        lines += [f"## Every candidate after its own {cal_method} calibration (test)", "",
                   "Each candidate is calibrated on the validation split before it is compared or aggregated.", "",
                   "| model | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
         for k, v in full["candidates_calibrated_test"].items():

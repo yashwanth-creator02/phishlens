@@ -26,6 +26,8 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
     brand_hits: list[dict] = []
     bad_tlds: list[str] = []
     http_urls: list[str] = []
+    custom_ports: list[str] = []
+    encoded_urls: list[str] = []
     domains: set[str] = set()
     max_depth = 0
     max_len = 0
@@ -57,8 +59,11 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
             port = -1
         if port is not None and port not in (80, 443):
             port_hit = True
+            custom_ports.append(link.href)
         encoded = len(re.findall(r"%[0-9a-f]{2}", link.href, re.I)) / max(1, len(link.href))
         max_encoded = max(max_encoded, encoded)
+        if encoded >= 0.05:
+            encoded_urls.append(link.href)
         if IP_RE.match(host):
             ip_hosts.append(host)
         if reg in lx.URL_SHORTENERS:
@@ -106,6 +111,7 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
     }
     ev = {"mismatches": mism[:3], "ip_hosts": ip_hosts[:3], "shorteners": shorteners[:3], "punycode": puny[:3],
           "brand_urls": brand_hits[:3], "bad_tlds": bad_tlds[:3], "http_urls": http_urls[:3],
+          "custom_ports": custom_ports[:3], "encoded_urls": encoded_urls[:3],
           "landing_age": {"days": min(known) if known else None, "domain": next(iter(domains), "")},
           "domains": sorted(domains)[:10]}
     return f, ev

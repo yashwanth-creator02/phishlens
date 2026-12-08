@@ -298,3 +298,7 @@ Per-candidate breakdown on `mailbox-second` (3,240 unseen ham + 788 Nazario 2024
 | xgboost | 0.030 | 0.078 | 0.755 | 0.854 | 0.805 |
 | aggregate_mean | 0.021 | 0.059 | 0.732 | 0.860 | 0.805 |
 | aggregate_median | 0.025 | 0.049 | 0.716 | 0.827 | 0.787 |
+
+## Engine negation fix, reason-rule expansion, and calibration comparison (2026-12-08)
+
+Full context, implementation rationale, and measured tables for the modern-only (`modern-isotonic`: `5,758` messages, `0.702` combined F1 for `hist_gradient_boosting` on `mailbox-second`) and Platt/sigmoid (`corpus-sigmoid`: `PR-AUC 0.887`, `Recall@1% FPR 0.624`, `aggregate_mean` combined F1 `0.823`) experiments are recorded in [2026-12-08-engine-improvements-and-experiments.md](report/2026-12-08-engine-improvements-and-experiments.md).
