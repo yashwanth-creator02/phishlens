@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import ModelPage from "./Model";
@@ -181,6 +181,16 @@ describe("ModelPage", () => {
     // Dynamic out-of-sample figures (not stale hardcoded 75% / 1.8%)
     expect(screen.getByText(/81\.2%/)).toBeInTheDocument();
     expect(screen.getByText(/2\.4%/)).toBeInTheDocument();
+
+    // Measured out of sample is primary; internal training metrics are folded in a collapsed dropdown
+    expect(screen.getByText("Measured out of sample")).toBeInTheDocument();
+    const summary = screen.getByText(/Training metrics \(internal corpus test split/i);
+    const details = summary.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    fireEvent.click(summary);
+    expect(details).toHaveAttribute("open");
+    expect(screen.getByText("f1_phish")).toBeInTheDocument();
   });
 
   it("shows synthetic warning and hides out-of-sample table for demo models", async () => {

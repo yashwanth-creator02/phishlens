@@ -38,6 +38,68 @@ export default function ModelPage() {
   }, [refreshKey, setRefreshing]);
 
   const metricEntries = model ? Object.entries(model.metrics) : [];
+  const hasOutOfSample = Boolean(
+    model?.out_of_sample && !model.data_source.startsWith("synthetic"),
+  );
+
+  const trainingMetricsContent = model ? (
+    <>
+      {metricEntries.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No metrics recorded for this model.
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full border-collapse text-left text-xs">
+            <caption className="caption-top border-b bg-muted/30 px-3 py-2 text-left text-xs text-muted-foreground">
+              Metrics recorded at training time
+              {model.split?.test
+                ? ` on ${model.split.test.toLocaleString()} held-out messages (fit ${(
+                    model.split.fit ?? 0
+                  ).toLocaleString()}, validation ${(
+                    model.split.validation ?? 0
+                  ).toLocaleString()}, split by sender domain and campaign)`
+                : ""}
+            </caption>
+            <thead>
+              <tr className="border-b bg-muted/50 font-mono text-muted-foreground">
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Metric
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Value
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border font-mono">
+              {metricEntries.map(([name, value]) => (
+                <tr key={name} className="hover:bg-muted/40">
+                  <td className="px-3 py-2">{name}</td>
+                  <td className="px-3 py-2 tabular-nums">
+                    {typeof value === "number"
+                      ? value % 1 !== 0
+                        ? value.toFixed(4)
+                        : String(value)
+                      : String(value)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {!model.candidates?.length && (
+        <p className="text-xs text-muted-foreground">
+          This artifact records a single model: it was trained before the
+          candidate comparison was written into the artifact. Training fits
+          five candidates (logistic_regression, random_forest, extra_trees,
+          hist_gradient_boosting, xgboost) and the next training run records
+          each one's calibrated figures here.
+        </p>
+      )}
+    </>
+  ) : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -227,65 +289,12 @@ export default function ModelPage() {
 
             <Card aria-labelledby="model-metrics-heading">
               <CardHeader>
-                <CardTitle id="model-metrics-heading">Training metrics</CardTitle>
+                <CardTitle id="model-metrics-heading">
+                  {hasOutOfSample ? "Measured out of sample" : "Training metrics"}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {metricEntries.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No metrics recorded for this model.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <caption className="caption-top border-b bg-muted/30 px-3 py-2 text-left text-xs text-muted-foreground">
-                        Metrics recorded at training time
-                        {model.split?.test
-                          ? ` on ${model.split.test.toLocaleString()} held-out messages (fit ${(
-                              model.split.fit ?? 0
-                            ).toLocaleString()}, validation ${(
-                              model.split.validation ?? 0
-                            ).toLocaleString()}, split by sender domain and campaign)`
-                          : ""}
-                      </caption>
-                      <thead>
-                        <tr className="border-b bg-muted/50 font-mono text-muted-foreground">
-                          <th scope="col" className="px-3 py-2 font-medium">
-                            Metric
-                          </th>
-                          <th scope="col" className="px-3 py-2 font-medium">
-                            Value
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border font-mono">
-                        {metricEntries.map(([name, value]) => (
-                          <tr key={name} className="hover:bg-muted/40">
-                            <td className="px-3 py-2">{name}</td>
-                            <td className="px-3 py-2 tabular-nums">
-                              {typeof value === "number"
-                                ? value % 1 !== 0
-                                  ? value.toFixed(4)
-                                  : String(value)
-                                : String(value)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {!model.candidates?.length && (
-                  <p className="text-xs text-muted-foreground">
-                    This artifact records a single model: it was trained before the
-                    candidate comparison was written into the artifact. Training fits
-                    five candidates (logistic_regression, random_forest, extra_trees,
-                    hist_gradient_boosting, xgboost) and the next training run records
-                    each one's calibrated figures here.
-                  </p>
-                )}
-
-                {model.out_of_sample && !model.data_source.startsWith("synthetic") && (
+                {hasOutOfSample && model.out_of_sample ? (
                   <>
                     <div className="overflow-x-auto rounded-lg border">
                       <table className="w-full border-collapse text-left text-xs">
@@ -341,17 +350,29 @@ export default function ModelPage() {
                       boundary it is recall{" "}
                       {fmt(model.out_of_sample.band_boundary?.recall)} at a{" "}
                       {fmt(model.out_of_sample.band_boundary?.fpr)} false-positive rate.
-                      Source: {model.out_of_sample.source}. Compare the two tables: the
-                      same model loses its accuracy when the mail is not from the
-                      corpora it was trained on.
+                      Source: {model.out_of_sample.source}.
                     </p>
+                    <details className="rounded-lg border bg-muted/20">
+                      <summary className="cursor-pointer select-none rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        Training metrics (internal corpus test split
+                        {model.split?.test
+                          ? `, ${model.split.test.toLocaleString()} messages`
+                          : ""}
+                        {" — not field accuracy"})
+                      </summary>
+                      <div className="space-y-3 border-t p-3">
+                        {trainingMetricsContent}
+                      </div>
+                    </details>
                   </>
+                ) : (
+                  trainingMetricsContent
                 )}
 
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {model.data_source.startsWith("synthetic")
                     ? "Do not claim model quality from a synthetic demo model. Real-corpus evaluation is reported separately and is not shown as a product guarantee."
-                    : "The first table is the training run's own test split, which is drawn from the training corpora; the second is the same model on mail outside them. Every candidate model's figures sit below, and promotion gates are recorded in docs/22."}
+                    : "Out-of-sample figures measure mail outside the training corpora; the collapsed training split table comes from the corpora themselves. Every candidate model's figures sit below, and promotion gates are recorded in docs/22."}
                 </p>
               </CardContent>
             </Card>
