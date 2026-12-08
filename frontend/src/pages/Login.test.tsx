@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import Login from "./Login";
+import { clearPostLoginRedirect } from "../auth";
 import { supabase } from "../supabase";
 
 vi.mock("../api/client", async (importOriginal) => {
@@ -32,6 +33,10 @@ vi.mock("../supabase", () => ({
 }));
 
 describe("Login", () => {
+  beforeEach(() => {
+    clearPostLoginRedirect();
+  });
+
   it("renders two-column layout with brand block and forwarding panel", async () => {
     render(
       <MemoryRouter>
@@ -143,5 +148,63 @@ describe("Login", () => {
     const user = userEvent.setup();
     await user.click(dismissBtn);
     expect(screen.queryByText("phishlens.test")).not.toBeInTheDocument();
+  });
+
+  it("redirects back to state.from after email sign-in", async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { from: "/analyses/42" } }]}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/analyses/:id" element={<p>analysis-42</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email address/i), "analyst@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "secret123");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+
+    expect(await screen.findByText("analysis-42")).toBeInTheDocument();
+  });
+
+  it("redirects back to ?next after guest sign-in and blocks unsafe redirect targets", async () => {
+    render(
+      <MemoryRouter initialEntries={["/login?next=/analyses/99"]}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/analyses/:id" element={<p>analysis-99</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /try it as a guest/i }));
+    expect(await screen.findByText("analysis-99")).toBeInTheDocument();
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { from: "//evil.example/phish" } }]}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<p>home-dashboard</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole("button", { name: /try it as a guest/i }));
+    expect(await screen.findByText("home-dashboard")).toBeInTheDocument();
+  });
+
+  it("stores internal post-login redirect before Google OAuth while keeping origin redirectTo", async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { from: "/analyses/oauth-1" } }]}>
+        <Login />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /continue with google/i }));
+
+    expect(sessionStorage.getItem("phishlens-post-login-redirect")).toBe("/analyses/oauth-1");
+    expect(supabase?.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
   });
 });

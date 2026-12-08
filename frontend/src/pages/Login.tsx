@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeftIcon,
   CheckSquareIcon,
@@ -12,7 +12,12 @@ import {
   XIcon,
 } from "lucide-react";
 import { api } from "@/api/client";
-import { AuthContext } from "@/auth";
+import {
+  AuthContext,
+  clearPostLoginRedirect,
+  resolveLoginRedirect,
+  setPostLoginRedirect,
+} from "@/auth";
 import { supabase } from "@/supabase";
 import { Logo } from "@/components/Logo";
 import { usePendingAction } from "@/hooks/usePendingAction";
@@ -52,6 +57,8 @@ export default function Login({
   signUp: signUpProp,
 }: LoginProps) {
   const nav = useNavigate();
+  const location = useLocation();
+  const nextPath = resolveLoginRedirect(location.state, location.search);
   const auth = useContext(AuthContext);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -109,7 +116,8 @@ export default function Login({
               return;
             }
           }
-          nav("/");
+          clearPostLoginRedirect();
+          nav(nextPath, { replace: true });
         } else {
           if (signInProp) {
             await signInProp(email, password);
@@ -120,7 +128,8 @@ export default function Login({
             });
             if (error) throw new Error(error.message);
           }
-          nav("/");
+          clearPostLoginRedirect();
+          nav(nextPath, { replace: true });
         }
       } catch (err) {
         throw new Error(getFriendlyError(err));
@@ -135,12 +144,17 @@ export default function Login({
     await run("google", async () => {
       try {
         if (!supabase) return;
+        setPostLoginRedirect(nextPath);
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo: window.location.origin },
         });
-        if (error) throw new Error(error.message);
+        if (error) {
+          clearPostLoginRedirect();
+          throw new Error(error.message);
+        }
       } catch (err) {
+        clearPostLoginRedirect();
         throw new Error(getFriendlyError(err));
       }
     }).catch((err) => {
@@ -153,19 +167,22 @@ export default function Login({
     await run("guest", async () => {
       if (signInAsGuestProp) {
         await signInAsGuestProp();
-        nav("/", { replace: true });
+        clearPostLoginRedirect();
+        nav(nextPath, { replace: true });
         return;
       }
       if (auth) {
         const err = await auth.signInAsGuest();
         if (err) throw new Error(err);
-        nav("/", { replace: true });
+        clearPostLoginRedirect();
+        nav(nextPath, { replace: true });
         return;
       }
       if (supabase) {
         const { error } = await supabase.auth.signInAnonymously();
         if (error) throw new Error(error.message);
-        nav("/", { replace: true });
+        clearPostLoginRedirect();
+        nav(nextPath, { replace: true });
       }
     }).catch((err) => {
       setFieldError((err as Error).message || "Guest sign-in failed.");
