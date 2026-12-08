@@ -24,6 +24,40 @@ class ModelNotAvailable(RuntimeError):
     pass
 
 
+class SigmoidCalibrator:
+    """Smooth Platt-style logistic calibrator over clipped log-odds of raw probabilities.
+
+    Avoids the hard 0/1 step saturation of isotonic regression so HIGH-band scores keep
+    ranking resolution for SHAP deletion faithfulness checks.
+    """
+
+    def __init__(self):
+        from sklearn.linear_model import LogisticRegression
+
+        self._lr = LogisticRegression(C=1.0)
+        self._constant: float | None = None
+
+    @staticmethod
+    def _logits(p: np.ndarray) -> np.ndarray:
+        clipped = np.clip(np.asarray(p, dtype=float), 1e-6, 1.0 - 1e-6)
+        return np.log(clipped / (1.0 - clipped)).reshape(-1, 1)
+
+    def fit(self, p: np.ndarray, y: np.ndarray) -> "SigmoidCalibrator":
+        y_arr = np.asarray(y, dtype=int)
+        if len(np.unique(y_arr)) < 2:
+            self._constant = float(y_arr.mean()) if y_arr.size else 0.5
+        else:
+            self._constant = None
+            self._lr.fit(self._logits(p), y_arr)
+        return self
+
+    def predict(self, p: np.ndarray) -> np.ndarray:
+        p_arr = np.asarray(p, dtype=float)
+        if self._constant is not None:
+            return np.full(p_arr.shape, self._constant, dtype=float)
+        return self._lr.predict_proba(self._logits(p_arr))[:, 1]
+
+
 @dataclass
 class ModelBundle:
     model: Any

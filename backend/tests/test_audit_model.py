@@ -66,6 +66,24 @@ def test_a_leaked_sender_domain_fails_the_audit(tmp_path: Path):
     assert any(f["kind"] == "sender_domain" for f in report["findings"])
 
 
+def test_members_subdirectory_is_skipped_by_default_and_audited_when_requested(tmp_path: Path):
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "meta.json").write_text(json.dumps({"training": {"contains_personal_data": True}}))
+    (model / "model.joblib").write_bytes(b"\x00\x01clean")
+    members = model / "members"
+    members.mkdir()
+    (members / "xgboost.joblib").write_bytes(b"retrospective")
+
+    default_report = audit(model, set(), {"retrospective"})
+    assert default_report["clean"] is True
+    assert default_report["members_skipped"] is True
+
+    full_report = audit(model, set(), {"retrospective"}, include_members=True)
+    assert full_report["clean"] is False
+    assert full_report["members_skipped"] is False
+
+
 def test_a_leaked_email_address_fails_the_audit(tmp_path: Path):
     model = tmp_path / "model"
     model.mkdir()
@@ -113,6 +131,24 @@ def test_a_utf16_encoded_leak_is_found(tmp_path: Path):
     assert any(f["kind"] == "sender_domain" for f in report["findings"])
 
 
+def test_members_subdirectory_is_skipped_by_default_and_audited_when_requested(tmp_path: Path):
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "meta.json").write_text(json.dumps({"training": {"contains_personal_data": True}}))
+    (model / "model.joblib").write_bytes(b"\x00\x01clean")
+    members = model / "members"
+    members.mkdir()
+    (members / "xgboost.joblib").write_bytes(b"retrospective")
+
+    default_report = audit(model, set(), {"retrospective"})
+    assert default_report["clean"] is True
+    assert default_report["members_skipped"] is True
+
+    full_report = audit(model, set(), {"retrospective"}, include_members=True)
+    assert full_report["clean"] is False
+    assert full_report["members_skipped"] is False
+
+
 def test_a_gzipped_leak_is_found(tmp_path: Path):
     import gzip
 
@@ -125,3 +161,21 @@ def test_a_gzipped_leak_is_found(tmp_path: Path):
 
     assert report["clean"] is False
     assert any(f["kind"] == "sender_domain" for f in report["findings"])
+
+
+def test_members_subdirectory_is_skipped_by_default_and_audited_when_requested(tmp_path: Path):
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "meta.json").write_text(json.dumps({"training": {"contains_personal_data": True}}))
+    (model / "model.joblib").write_bytes(b"\x00\x01clean")
+    members = model / "members"
+    members.mkdir()
+    (members / "xgboost.joblib").write_bytes(b"retrospective")
+
+    default_report = audit(model, set(), {"retrospective"})
+    assert default_report["clean"] is True
+    assert default_report["members_skipped"] is True
+
+    full_report = audit(model, set(), {"retrospective"}, include_members=True)
+    assert full_report["clean"] is False
+    assert full_report["members_skipped"] is False

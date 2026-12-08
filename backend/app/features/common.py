@@ -69,8 +69,35 @@ class ExtractionContext:
     now: datetime = field(default_factory=datetime.utcnow)
 
 
+CLAUSE_BOUNDARY_RE = re.compile(r"[.!?\n;]")
+NEGATION_RE = re.compile(
+    r"\b(never|don't|do not|does not|doesn't|will not|won't|cannot|can't|not|no one will)\b",
+    re.I,
+)
+
+
 def count_hits(text: str, phrases: list[str]) -> list[str]:
     return [p for p in phrases if p in text]
+
+
+def count_non_negated_hits(text: str, phrases: list[str], window: int = 80) -> list[str]:
+    """Return phrases with at least one occurrence not preceded by a negation cue in the same clause.
+
+    Legitimate bank alerts ("Never share your OTP, CVV, or card number") otherwise fire
+    credential-request features; splitting on clause punctuation keeps negation local.
+    """
+    hits: list[str] = []
+    for phrase in phrases:
+        pat = re.compile(rf"\b{re.escape(phrase)}\b", re.I)
+        for m in pat.finditer(text):
+            prefix = text[max(0, m.start() - window):m.start()]
+            # Only inspect text after the most recent clause terminator.
+            breaks = list(CLAUSE_BOUNDARY_RE.finditer(prefix))
+            clause_prefix = prefix[breaks[-1].end():] if breaks else prefix
+            if not NEGATION_RE.search(clause_prefix):
+                hits.append(phrase)
+                break
+    return hits
 
 
 def clip(x: float, lo: float, hi: float) -> float:

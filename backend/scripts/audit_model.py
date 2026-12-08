@@ -112,12 +112,17 @@ def _decodings(blob: bytes) -> list[str]:
     return views
 
 
-def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None) -> dict:
+def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None,
+          include_members: bool = False) -> dict:
     findings: list[dict] = []
     checked: list[str] = []
     tokens = tokens or set()
     for path in sorted(model_dir.rglob("*")):
         if not path.is_file():
+            continue
+        rel = path.relative_to(model_dir)
+        # Evaluation-only member models live under members/ and are never copied into release/model/.
+        if not include_members and "members" in rel.parts:
             continue
         checked.append(path.name)
         blob = path.read_bytes()
@@ -149,6 +154,7 @@ def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None) ->
         # published with the owner's explicit decision.
         "trained_on_personal_data": bool(training.get("contains_personal_data")),
         "background_rows_personal": training.get("background_rows_personal"),
+        "members_skipped": not include_members,
         "findings": findings,
         # The gate for publication is the artifact: no sender domain, no address and no distinctive
         # subject word may appear in any file of the model directory.
@@ -160,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", required=True, help="model directory to audit")
     ap.add_argument("--mailbox", required=True, help="personal mailbox directory or file")
+    ap.add_argument("--include-members", action="store_true",
+                    help="also scan evaluation-only candidate copies under members/")
     ap.add_argument("--json", action="store_true", help="print the raw report as JSON")
     args = ap.parse_args(argv)
 
@@ -178,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     tokens = mailbox_subject_tokens(mailbox)
-    report = audit(model_dir, domains, tokens)
+    report = audit(model_dir, domains, tokens, include_members=args.include_members)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

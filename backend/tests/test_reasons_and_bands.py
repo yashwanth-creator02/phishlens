@@ -7,8 +7,8 @@ def _evidence(**over):
         "header": {"auth_failed": [], "replyto": {"reply": "", "from": ""}, "returnpath": {"return_path": "", "from": ""},
                    "brand": {"brand": "", "domain": ""}, "sender_age": {"days": None, "domain": ""}},
         "url": {"mismatches": [], "ip_hosts": [], "shorteners": [], "punycode": [], "brand_urls": [], "bad_tlds": [],
-                "http_urls": [], "landing_age": {"days": None, "domain": ""}, "domains": []},
-        "text": {"urgency_phrases": [], "threat_phrases": [], "credential_phrases": []},
+                "http_urls": [], "custom_ports": [], "encoded_urls": [], "landing_age": {"days": None, "domain": ""}, "domains": []},
+        "text": {"urgency_phrases": [], "threat_phrases": [], "credential_phrases": [], "generic_greetings": [], "loud_subject": False},
         "action": {}, "attachment": {"risky": [], "double": [], "macro": [], "mismatch": [], "archive": []},
         "behaviour": {"details": [], "message_count": 0},
     }
@@ -67,3 +67,35 @@ def test_fallback_reason_is_generic_and_makes_no_specific_claim():
     from app.explain.reasons import fallback_reason
     r = fallback_reason()
     assert r.rule_key == "overall_pattern" and "no single clear" in r.sentence
+
+
+def test_expansion_feature_rules_require_and_emit_verified_reasons():
+    ev = _evidence(
+        url__custom_ports=["https://evil.example:8443/x"],
+        url__encoded_urls=["https://evil.example/%20%20%20%20"],
+        text__generic_greetings=["dear customer"],
+        text__loud_subject=True,
+        attachment__archive=["bundle.zip"],
+    )
+    v = dict(
+        VALUES,
+        has_port=1.0,
+        percent_encoding_ratio=0.18,
+        generic_greeting=1.0,
+        subject_caps_ratio=0.8,
+        archive_attachment=1.0,
+        subject_reply_without_history=1.0,
+    )
+    contribs = {
+        "has_port": 0.4,
+        "percent_encoding_ratio": 0.35,
+        "generic_greeting": 0.3,
+        "subject_caps_ratio": 0.25,
+        "archive_attachment": 0.2,
+        "subject_reply_without_history": 0.45,
+    }
+    out = build_reasons(contribs, v, ev, 10, 0.05)
+    keys = {r.rule_key for r in out}
+    assert {"custom_port", "encoded_url", "generic_greeting", "loud_subject", "risky_attachment", "unverified_reply_subject"} <= keys
+    # Without evidence, none of those rules may fire.
+    assert build_reasons(contribs, VALUES, _evidence(), 10, 0.05) == []

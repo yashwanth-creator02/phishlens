@@ -113,3 +113,46 @@ Content-Type: text/html
     assert v["new_sending_domain"] == 1 and v["replyto_changed"] == 1 and v["new_link_domain"] == 1
     assert v["urgency_deviation"] > 0.2
     assert len(fx.evidence["behaviour"]["details"]) >= 3
+
+
+def test_credential_phrase_flag_ignores_negated_security_warnings():
+    alert = b"""From: alerts@sbi.co.in
+Subject: Transaction alert
+Content-Type: text/plain
+
+Dear Customer, Rs. 500 was debited from your account.
+Security tip: Never share your OTP, CVV, or card number with anyone.
+The bank will never ask for your password or one time password.
+"""
+    fx = feats(alert)
+    assert fx.values["credential_phrase_flag"] == 0.0
+    assert fx.values["requests_credentials"] == 0.0
+    assert fx.evidence["text"]["credential_phrases"] == []
+
+
+def test_credential_phrase_flag_fires_when_non_negated_request_is_present():
+    mixed = b"""From: support@evil.example
+Subject: Account notice
+Content-Type: text/plain
+
+We never ask for your CVV. Please verify your account and enter your password now.
+"""
+    fx = feats(mixed)
+    assert fx.values["credential_phrase_flag"] == 1.0
+    assert fx.values["requests_credentials"] == 1.0
+    assert "verify your account" in fx.evidence["text"]["credential_phrases"]
+
+
+def test_url_and_text_evidence_recorded_for_expansion_features():
+    raw = b"""From: a@b.example
+Subject: URGENT ACCOUNT NOTICE
+Content-Type: text/html
+
+<p>Dear Customer,</p>
+<p><a href="https://example.com:8443/login/%20%20%20%20%20%20/auth">Open</a></p>
+"""
+    fx = feats(raw)
+    assert fx.values["has_port"] == 1.0 and fx.evidence["url"]["custom_ports"]
+    assert fx.values["percent_encoding_ratio"] >= 0.05 and fx.evidence["url"]["encoded_urls"]
+    assert fx.values["generic_greeting"] == 1.0 and fx.evidence["text"]["generic_greetings"]
+    assert fx.values["subject_caps_ratio"] >= 0.5 and fx.evidence["text"]["loud_subject"] is True

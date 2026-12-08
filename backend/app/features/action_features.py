@@ -4,7 +4,7 @@ from __future__ import annotations
 from app.ingestion.email_parser import ParsedEmail
 
 from . import lexicons as lx
-from .common import ExtractionContext, count_hits
+from .common import ExtractionContext, count_hits, count_non_negated_hits
 
 GROUP = "action"
 NAMES = ["requests_click", "requests_credentials", "requests_payment", "requests_download",
@@ -16,7 +16,7 @@ def extract(p: ParsedEmail, ctx: ExtractionContext) -> tuple[dict[str, float], d
     low = f"{p.subject}\n{p.text_body}".lower()
     click = count_hits(low, lx.CLICK_PHRASES)
     generic_anchor = [l.text for l in p.links if l.text and any(g in l.text.lower() for g in GENERIC_ANCHORS)]
-    cred = count_hits(low, lx.CREDENTIAL_PHRASES)
+    cred = count_non_negated_hits(low, lx.CREDENTIAL_PHRASES)
     pay = count_hits(low, lx.PAYMENT_PHRASES)
     dl = count_hits(low, lx.DOWNLOAD_PHRASES)
     rep = count_hits(low, lx.REPLY_INFO_PHRASES)

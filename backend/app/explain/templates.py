@@ -116,6 +116,33 @@ def _attachment(v, ev):
         return {"what": f"{a['macro'][0]} is a macro-enabled document, which can run code when opened"}
     if a["mismatch"]:
         return {"what": f"{a['mismatch'][0]} is not the type of file its name claims"}
+    if a.get("archive"):
+        return {"what": f"{a['archive'][0]} is an archive file, which can hide unsafe contents"}
+    return None
+
+
+def _custom_port(v, ev):
+    ports = ev["url"].get("custom_ports") or []
+    return {"link": ports[0]} if v.get("has_port") and ports else None
+
+
+def _encoded_url(v, ev):
+    urls = ev["url"].get("encoded_urls") or []
+    return {"link": urls[0]} if v.get("percent_encoding_ratio", 0.0) >= 0.05 and urls else None
+
+
+def _generic_greeting(v, ev):
+    greetings = ev["text"].get("generic_greetings") or []
+    return {"greeting": greetings[0]} if v.get("generic_greeting") and greetings else None
+
+
+def _loud_subject(v, ev):
+    return {} if (v.get("subject_caps_ratio", 0.0) >= 0.5 and ev["text"].get("loud_subject")) else None
+
+
+def _unverified_reply_subject(v, ev):
+    if v.get("subject_reply_without_history") and v.get("insufficient_history"):
+        return {}
     return None
 
 
@@ -159,11 +186,22 @@ RULES: list[Rule] = [
          "A link ends in an address type ({domain}) that is often used for scams.", _tld),
     Rule("http_only", "url", ("http_only",),
          "A link does not use a secure (https) connection.", _http),
+    Rule("custom_port", "url", ("has_port",),
+         "A link specifies an unusual or malformed network port ({link}).", _custom_port),
+    Rule("encoded_url", "url", ("percent_encoding_ratio",),
+         "A link uses heavy percent-encoding ({link}) to obscure its address.", _encoded_url),
+    Rule("generic_greeting", "text", ("generic_greeting",),
+         'The message opens with an impersonal greeting ("{greeting}") rather than addressing you by name.', _generic_greeting),
+    Rule("loud_subject", "text", ("subject_caps_ratio",),
+         "The subject line uses unusually heavy capitalisation.", _loud_subject),
     Rule("young_domain", "header", ("landing_domain_age_days", "sender_domain_age_days"),
          "The website {domain} was registered only {days} days ago.", _domain_age),
     Rule("risky_attachment", "attachment",
          ("risky_extension", "double_extension", "macro_enabled_office", "mime_extension_mismatch", "archive_attachment"),
          "The attachment {what}.", _attachment),
+    Rule("unverified_reply_subject", "behaviour", ("subject_reply_without_history",),
+         "The subject looks like a reply or forward, but there is no prior trusted history with this sender.",
+         _unverified_reply_subject),
     Rule("behaviour_change", "behaviour",
          ("new_sending_domain", "replyto_changed", "new_link_domain", "urgency_deviation", "text_style_distance"),
          "This message differs from earlier messages from this sender: {detail}.", _behaviour),
