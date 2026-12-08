@@ -96,5 +96,6 @@
   "132": "_reset_caches",
   "133": "pytest",
   "134": "panel.js",
-  "135": "test_health_is_reachable_without_the_api_prefix"
+  "135": "test_health_is_reachable_without_the_api_prefix",
+  "136": "collapsible.tsx"
 }

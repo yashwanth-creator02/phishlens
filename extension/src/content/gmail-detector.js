@@ -137,8 +137,19 @@
     if (!main || typeof main.querySelector !== "function") return null;
     const h2 = main.querySelector("h2[data-thread-perm-id], h2.hP");
     if (!h2) return null;
-    const headerRow = (typeof h2.closest === "function" && (h2.closest(".ha") || h2.closest(".nH.V8djrc"))) || h2;
-    return liftToCardContainer(headerRow, main);
+    // Walk up from the subject heading to the full-width thread header row
+    // (just before the ancestor that also wraps the message list), so we do not
+    // insert inside Gmail's narrow left-aligned .ha title/label wrapper.
+    let cur = h2;
+    while (cur && cur.parentElement && cur.parentElement !== main) {
+      const parent = cur.parentElement;
+      const containsMessages = parent.querySelector && parent.querySelector("[data-legacy-message-id], [data-message-id]");
+      if (containsMessages) {
+        return cur;
+      }
+      cur = parent;
+    }
+    return cur;
   }
 
   function findMessageContainer(main, openMsg) {

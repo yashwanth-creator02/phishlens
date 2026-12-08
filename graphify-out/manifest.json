@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "extension/src/content/gmail-detector.js": {
-    "mtime": 1796735341.0443835,
-    "seen": 1796735364.5158744,
-    "ast_hash": "583367a266ee755b6f6616de9c4b8176",
+    "mtime": 1796735439.8125165,
+    "seen": 1796735469.8771298,
+    "ast_hash": "65f7b1edb38e1d7bc3fa0da0fee7cb44",
     "semantic_hash": ""
   },
   "extension/src/content/panel.js": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "extension/tests/panel-state.test.mjs": {
-    "mtime": 1796735350.1080651,
-    "seen": 1796735364.5224745,
-    "ast_hash": "74b00790505343667d41c3c2a42574e3",
+    "mtime": 1796735439.8721998,
+    "seen": 1796735469.881862,
+    "ast_hash": "5689e7ffac5d09f9dcb0b2ec0acfe6aa",
     "semantic_hash": ""
   },
   "extension/tests/raw-email.test.mjs": {

@@ -1,17 +1,17 @@
 # Graph Report - phishlens  (2026-12-08)
 
 ## Corpus Check
-- 267 files · ~172,211 words
+- 267 files · ~172,307 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: .mmd 9, (none) 8, .eml 8)
 
 ## Summary
-- 2037 nodes · 4831 edges · 136 communities (105 shown, 31 thin omitted)
+- 2037 nodes · 4830 edges · 137 communities (105 shown, 32 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 246 edges (avg confidence: 0.93)
 - Token cost: 61,288 input · 32,468 output
 
 ## Graph Freshness
-- Built from commit: `37e55b8d`
+- Built from commit: `29b7b195`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -176,7 +176,7 @@
 - **PhishLens Analysis and Triage Flow** — docs_04_architecture_email_parser, docs_04_architecture_feature_engine, docs_04_architecture_ml_inference, docs_04_architecture_shap_engine, docs_04_architecture_reason_engine, docs_04_architecture_risk_scorer [EXTRACTED 1.00]
 - **Model Training and Synthetic Data Handling** — docs_decisions_adr_006_forwarding_prefer_attachment_adr_006, docs_decisions_adr_007_sender_history_only_from_safe_or_known_good_mail_adr_007, docs_decisions_adr_009_synthetic_generator_is_for_pipeline_testing_only_adr_009 [INFERRED 0.80]
 
-## Communities (136 total, 31 thin omitted)
+## Communities (137 total, 32 thin omitted)
 
 ### Community 1 - "Data Repository and Profiles"
 Cohesion: 0.10
@@ -287,7 +287,7 @@ Cohesion: 0.17
 Nodes (16): Review Focus, Task 1: Tailwind v4 Foundation, Theme System, Path Alias, and Test Shims, Task 6: Model Card, How It Works, Profile, Status, Login, and NotFound Pages, Task 7: Documentation Updates, Contrast Check, Full Verification, and Graphify Update, buildDailyVolumeSeries(), buildHighRiskTrend(), DailyRiskPoint, DailyVolumePoint (+8 more)
 
 ### Community 28 - "Explainability Module Package"
-Cohesion: 0.07
+Cohesion: 0.09
 Nodes (22): 02 - Project log: what was done, in order, and why, 0. Starting point, 11. CORS hardening, browser smoke test, and submission docs, 1. Architecture design  - DONE, 2026-11-06 (deployment) - Branches merged, frontend live on Vercel, Supabase provisioned, 2026-11-06 (later) - Real-corpus download, loader fix, and the first measured result, 2026-11-10 - Feature expansion, retrained model, and parameter documentation, 2026-11-10 - Full Nazario corpus fetch and a one-page project summary (+14 more)
 
 ### Community 29 - "react"
@@ -601,13 +601,13 @@ Nodes (9): Task 4: Isolated Gmail Detector, Shadow DOM Panel UI, and Content Scr
 ## Knowledge Gaps
 - **30 isolated node(s):** `phishlens-backend`, `RFC-2822`, `Inbound Webhook Endpoint`, `/api/baseline`, `test_api` (+25 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 819 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2. Shared UI Primitives (`frontend/src/components/ui/`)` connect `chart.tsx` to `cn`, `react`, `PhishLens Dashboard & Full-App Redesign (`dashboard-4-v1` System)`, `email_parser.py`, `react`?**
-  _High betweenness centrality (0.194) - this node is a cross-community bridge._
+  _High betweenness centrality (0.186) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `cn()` (e.g. with ``frontend/`` and `2. Shared UI Primitives (`frontend/src/components/ui/`)`) actually correct?**
   _`cn()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `phishlens-backend`, `RFC-2822`, `Inbound Webhook Endpoint` to the rest of the system?**
@@ -615,7 +615,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Data Repository and Profiles` be split into smaller, more focused modules?**
   _Cohesion score 0.10333333333333333 - nodes in this community are weakly interconnected._
 - **Why does `Link` connect `email_parser.py` to `chart.tsx`?**
-  _High betweenness centrality (0.192) - this node is a cross-community bridge._
+  _High betweenness centrality (0.182) - this node is a cross-community bridge._
 - **Are the 22 inferred relationships involving `Settings` (e.g. with `delete_analysis()` and `forwarding_info()`) actually correct?**
   _`Settings` has 22 INFERRED edges - model-reasoned connections that need verification._
 - **Should `templates.py` be split into smaller, more focused modules?**

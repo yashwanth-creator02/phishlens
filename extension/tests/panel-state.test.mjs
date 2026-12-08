@@ -103,34 +103,46 @@ test("renderPanelContent renders result safely via textContent without HTML inje
   assert.equal(links[0].href, "https://phishlens-gules.vercel.app/analyses/an-99");
 });
 
-test("findPanelAnchor prioritizes AI Overview, then subject header, then message container", () => {
+test("findPanelAnchor prioritizes AI Overview, then full-width subject header, then message container", () => {
   const aiNode = {
     getAttribute: () => "AI overview",
     closest: () => null,
     parentElement: null,
   };
-  const headerNode = {
-    closest: () => null,
+  const fullWidthHeaderRow = {
     parentElement: null,
+    querySelector: () => null,
+  };
+  const narrowSubjectBox = {
+    closest: () => null,
+    parentElement: fullWidthHeaderRow,
   };
   const msgNode = {
     closest: () => null,
     parentElement: null,
   };
 
-  const makeMain = ({ ai = null, header = null, msg = null }) => ({
-    querySelectorAll: (sel) => (sel.includes("AI overview") && ai ? [ai] : []),
-    querySelector: (sel) => {
-      if (sel.includes("h2") && header) return header;
-      if (sel.includes("data-legacy-message-id") && msg) return msg;
-      return null;
-    },
-  });
+  const makeMain = ({ ai = null, header = null, msg = null }) => {
+    const main = {
+      querySelectorAll: (sel) => (sel.includes("AI overview") && ai ? [ai] : []),
+      querySelector: (sel) => {
+        if (sel.includes("h2") && header) return header;
+        if (sel.includes("data-legacy-message-id") && msg) return msg;
+        return null;
+      },
+    };
+    const threadCol = {
+      parentElement: main,
+      querySelector: (sel) => (sel.includes("data-legacy-message-id") && msg ? msg : null),
+    };
+    fullWidthHeaderRow.parentElement = threadCol;
+    return main;
+  };
 
   const openMsg = { legacyMessageId: "18f123", permMessageId: "msg-a:r456" };
 
   const a1 = findPanelAnchor(
-    { querySelector: () => makeMain({ ai: aiNode, header: headerNode, msg: msgNode }) },
+    { querySelector: () => makeMain({ ai: aiNode, header: narrowSubjectBox, msg: msgNode }) },
     openMsg,
   );
   assert.equal(a1.kind, "ai_overview");
@@ -138,12 +150,12 @@ test("findPanelAnchor prioritizes AI Overview, then subject header, then message
   assert.equal(a1.node, aiNode);
 
   const a2 = findPanelAnchor(
-    { querySelector: () => makeMain({ ai: null, header: headerNode, msg: msgNode }) },
+    { querySelector: () => makeMain({ ai: null, header: narrowSubjectBox, msg: msgNode }) },
     openMsg,
   );
   assert.equal(a2.kind, "subject_header");
   assert.equal(a2.position, "afterend");
-  assert.equal(a2.node, headerNode);
+  assert.equal(a2.node, fullWidthHeaderRow);
 
   const a3 = findPanelAnchor(
     { querySelector: () => makeMain({ ai: null, header: null, msg: msgNode }) },
