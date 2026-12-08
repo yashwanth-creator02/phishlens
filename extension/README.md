@@ -16,7 +16,7 @@ Notes:
 ## Usage
 
 1. Sign in once on the PhishLens dashboard (`https://phishlens-gules.vercel.app`) using Google, email/password, or a guest session.
-2. Open `https://mail.google.com` and open any email message (the panel appears only when a message is open, not in the inbox list).
+2. Open `https://mail.google.com` and open any email message (the panel renders inline below Gmail's AI overview when present, or directly below the email subject header, and never in the inbox list).
 3. Click **Analyze**. The extension fetches Gmail's raw original message source and sends it over HTTPS to the PhishLens backend.
 4. Review the risk score, band, guidance, and top verified reasons, or click **Open in dashboard** to inspect the full evidence breakdown.
 

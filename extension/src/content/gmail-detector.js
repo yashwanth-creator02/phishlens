@@ -1,4 +1,15 @@
 ((globalScope) => {
+  const AI_OVERVIEW_SELECTORS = [
+    '[aria-label*="AI overview" i]',
+    '[aria-label*="AI summary" i]',
+    '[aria-label*="Gemini" i]',
+    '[aria-label*="Summarize" i]',
+    '[data-testid*="summary" i]',
+    '[data-testid*="gemini" i]',
+  ];
+
+  const AI_OVERVIEW_TEXT_RE = /^(?:AI\s+overview|Summarize\s+this\s+email|Email\s+summary|Summary)$/i;
+
   function extractAccountIndex(pathname = "") {
     const match = pathname.match(/\/mail\/u\/(\d+)\//);
     return match ? match[1] : "0";
@@ -57,6 +68,110 @@
     };
   }
 
+  function isInsideMessageOrHost(el) {
+    if (!el || typeof el.closest !== "function") return false;
+    return Boolean(
+      el.closest("#phishlens-gmail-host") ||
+      el.closest("[data-legacy-message-id]") ||
+      el.closest("[data-message-id]") ||
+      el.closest(".a3s"),
+    );
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    // Allow synthetic test DOM nodes that do not compute layout dimensions.
+    if (typeof el.offsetHeight === "number" && el.offsetHeight === 0 && typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return false;
+    }
+    return true;
+  }
+
+  function liftToCardContainer(el, main) {
+    let cur = el;
+    while (cur && cur.parentElement && cur.parentElement !== main) {
+      const parent = cur.parentElement;
+      const containsThreadHeader = parent.querySelector && parent.querySelector("h2.hP, h2[data-thread-perm-id]");
+      const containsMessages = parent.querySelector && parent.querySelector("[data-legacy-message-id], [data-message-id]");
+      if (containsThreadHeader || containsMessages) {
+        return cur;
+      }
+      cur = parent;
+    }
+    return cur;
+  }
+
+  function findAiOverviewContainer(main) {
+    if (!main || typeof main.querySelectorAll !== "function") return null;
+
+    for (const selector of AI_OVERVIEW_SELECTORS) {
+      const matches = main.querySelectorAll(selector);
+      for (const el of matches) {
+        if (isInsideMessageOrHost(el) || !isVisible(el)) continue;
+        return liftToCardContainer(el, main);
+      }
+    }
+
+    const labelNodes = main.querySelectorAll("button, [role='button'], h2, h3, [role='heading'], span");
+    for (const el of labelNodes) {
+      if (isInsideMessageOrHost(el) || !isVisible(el)) continue;
+      const text = (el.textContent || "").trim();
+      if (!text || text.length > 60) continue;
+      if (AI_OVERVIEW_TEXT_RE.test(text)) {
+        return liftToCardContainer(el, main);
+      }
+    }
+
+    return null;
+  }
+
+  function findSubjectHeaderBlock(main) {
+    if (!main || typeof main.querySelector !== "function") return null;
+    const h2 = main.querySelector("h2[data-thread-perm-id], h2.hP");
+    if (!h2) return null;
+    const headerRow = (typeof h2.closest === "function" && (h2.closest(".ha") || h2.closest(".nH.V8djrc"))) || h2;
+    return liftToCardContainer(headerRow, main);
+  }
+
+  function findMessageContainer(main, openMsg) {
+    if (!main || !openMsg || typeof main.querySelector !== "function") return null;
+    const rawEl =
+      (openMsg.legacyMessageId && main.querySelector(`[data-legacy-message-id="${openMsg.legacyMessageId}"]`)) ||
+      (openMsg.permMessageId && main.querySelector(`[data-message-id="#${openMsg.permMessageId}"], [data-message-id="${openMsg.permMessageId}"]`)) ||
+      main.querySelector("[data-legacy-message-id], [data-message-id]");
+    if (!rawEl) return null;
+    return (typeof rawEl.closest === "function" && (rawEl.closest('[role="listitem"]') || rawEl.closest(".adn"))) || rawEl;
+  }
+
+  /**
+   * Choose where to mount the PhishLens panel inline inside Gmail:
+   * 1. Directly below Gmail's AI Overview / Gemini summary card (primary).
+   * 2. Directly below the thread subject header when no AI Overview is present.
+   * 3. Directly above the opened message container.
+   */
+  function findPanelAnchor(doc, openMsg) {
+    if (!doc || !openMsg) return null;
+    const main = doc.querySelector('div[role="main"]') || doc;
+
+    const aiOverview = findAiOverviewContainer(main);
+    if (aiOverview) {
+      return { node: aiOverview, position: "afterend", kind: "ai_overview" };
+    }
+
+    const subjectBlock = findSubjectHeaderBlock(main);
+    if (subjectBlock) {
+      return { node: subjectBlock, position: "afterend", kind: "subject_header" };
+    }
+
+    const msgContainer = findMessageContainer(main, openMsg);
+    if (msgContainer) {
+      return { node: msgContainer, position: "beforebegin", kind: "message" };
+    }
+
+    return null;
+  }
+
   function buildOriginalUrls(msg) {
     const base = `${msg.origin}/mail/u/${encodeURIComponent(msg.accountIndex || "0")}/`;
     const ikPart = msg.ik ? `ik=${encodeURIComponent(msg.ik)}&` : "";
@@ -90,16 +205,21 @@
   }
 
   function observeOpenMessage(onChange) {
-    let lastKey = "";
+    let lastMessageKey = "";
+    let lastAnchorNode = null;
     let scheduled = null;
 
     const check = () => {
       scheduled = null;
       const msg = detectOpenMessage(document, window.location);
-      const key = msg ? `${msg.messageId}:${msg.ik}` : "";
-      if (key === lastKey) return;
-      lastKey = key;
-      onChange(msg);
+      const anchor = msg ? findPanelAnchor(document, msg) : null;
+      const msgKey = msg ? `${msg.messageId}:${msg.ik}` : "";
+      const anchorNode = anchor ? anchor.node : null;
+      if (msgKey === lastMessageKey && anchorNode === lastAnchorNode) return;
+      const messageChanged = msgKey !== lastMessageKey;
+      lastMessageKey = msgKey;
+      lastAnchorNode = anchorNode;
+      onChange(msg, anchor, { messageChanged });
     };
 
     const scheduleCheck = () => {
@@ -108,7 +228,12 @@
     };
 
     const observer = new MutationObserver(scheduleCheck);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded", "data-legacy-message-id", "data-message-id"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-expanded", "data-legacy-message-id", "data-message-id"],
+    });
     window.addEventListener("hashchange", scheduleCheck);
     check();
 
@@ -123,6 +248,7 @@
     extractAccountIndex,
     extractIkFromDocument,
     detectOpenMessage,
+    findPanelAnchor,
     buildOriginalUrls,
     fetchOriginalMessage,
     observeOpenMessage,

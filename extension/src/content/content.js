@@ -5,6 +5,7 @@
 
   const panel = panelApi.createPanelHost();
   let currentMsg = null;
+  let currentAnchor = null;
   let activePort = null;
   let dashboardBaseUrl = "https://phishlens-gules.vercel.app";
 
@@ -20,14 +21,18 @@
   }
 
   function render(state) {
-    panel.render({ dashboardBaseUrl, ...state }, {
-      onAnalyze: () => void runAnalysis(),
-      onRefreshAuth: () => void refreshState(),
-      onDismiss: () => {
-        disconnectPort();
-        panel.unmount();
+    panel.render(
+      { dashboardBaseUrl, ...state },
+      {
+        onAnalyze: () => void runAnalysis(),
+        onRefreshAuth: () => void refreshState(),
+        onDismiss: () => {
+          disconnectPort();
+          panel.unmount();
+        },
       },
-    });
+      currentAnchor,
+    );
   }
 
   async function refreshState() {
@@ -110,8 +115,18 @@
     });
   }
 
-  detector.observeOpenMessage((msg) => {
+  detector.observeOpenMessage((msg, anchor, meta) => {
     currentMsg = msg;
+    currentAnchor = anchor || null;
+    if (!msg) {
+      disconnectPort();
+      panel.unmount();
+      return;
+    }
+    if (meta && !meta.messageChanged) {
+      panel.setAnchor(currentAnchor);
+      return;
+    }
     disconnectPort();
     void refreshState();
   });

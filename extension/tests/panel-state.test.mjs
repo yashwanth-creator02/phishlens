@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { buildOriginalUrls, extractAccountIndex } = require("../src/content/gmail-detector.js");
+const { buildOriginalUrls, extractAccountIndex, findPanelAnchor } = require("../src/content/gmail-detector.js");
 const { renderPanelContent } = require("../src/content/panel.js");
 
 function createFakeDoc() {
@@ -90,6 +90,8 @@ test("renderPanelContent renders result safely via textContent without HTML inje
 
   const imgs = root.findAll((n) => n.tagName === "img");
   assert.equal(imgs.length, 0);
+  const svgs = root.findAll((n) => n.tagName === "svg");
+  assert.ok(svgs.length >= 2);
   const text = root.textContent;
   assert.match(text, /10\/100/);
   assert.match(text, /No strong warning signs/);
@@ -97,6 +99,57 @@ test("renderPanelContent renders result safely via textContent without HTML inje
   assert.ok(text.includes('<img src=x onerror="alert(1)">'));
   const links = root.findAll((n) => n.tagName === "a");
   assert.equal(links[0].href, "https://phishlens-gules.vercel.app/analyses/an-99");
+});
+
+test("findPanelAnchor prioritizes AI Overview, then subject header, then message container", () => {
+  const aiNode = {
+    getAttribute: () => "AI overview",
+    closest: () => null,
+    parentElement: null,
+  };
+  const headerNode = {
+    closest: () => null,
+    parentElement: null,
+  };
+  const msgNode = {
+    closest: () => null,
+    parentElement: null,
+  };
+
+  const makeMain = ({ ai = null, header = null, msg = null }) => ({
+    querySelectorAll: (sel) => (sel.includes("AI overview") && ai ? [ai] : []),
+    querySelector: (sel) => {
+      if (sel.includes("h2") && header) return header;
+      if (sel.includes("data-legacy-message-id") && msg) return msg;
+      return null;
+    },
+  });
+
+  const openMsg = { legacyMessageId: "18f123", permMessageId: "msg-a:r456" };
+
+  const a1 = findPanelAnchor(
+    { querySelector: () => makeMain({ ai: aiNode, header: headerNode, msg: msgNode }) },
+    openMsg,
+  );
+  assert.equal(a1.kind, "ai_overview");
+  assert.equal(a1.position, "afterend");
+  assert.equal(a1.node, aiNode);
+
+  const a2 = findPanelAnchor(
+    { querySelector: () => makeMain({ ai: null, header: headerNode, msg: msgNode }) },
+    openMsg,
+  );
+  assert.equal(a2.kind, "subject_header");
+  assert.equal(a2.position, "afterend");
+  assert.equal(a2.node, headerNode);
+
+  const a3 = findPanelAnchor(
+    { querySelector: () => makeMain({ ai: null, header: null, msg: msgNode }) },
+    openMsg,
+  );
+  assert.equal(a3.kind, "message");
+  assert.equal(a3.position, "beforebegin");
+  assert.equal(a3.node, msgNode);
 });
 
 test("renderPanelContent renders signed_out, waking, too_large, and retryable error states", () => {

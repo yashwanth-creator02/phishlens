@@ -3,6 +3,20 @@
   "name": "PhishLens for Gmail",
   "version": "0.1.0",
   "description": "Analyze opened Gmail messages with PhishLens without leaving Gmail.",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "PhishLens for Gmail",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtOSe+JqAAiBL9f9cB2d/2ToZV4536nLB5JpbwIbn9cqwPdZR9ECAoXQBP3/mICZIcfSDVJDoyA1D+zHcPIk1CJyJ3hEj1vKjLYPAmQwHWBWwXMruni4lXErEMfbt1dFM+ES849s2REJ5ZruXxFaOFK2921JAQe4dhocOwb6nwrA9mHGJvFv043etdTWFnoa/c8dPXmo0MGKPSVqamE9bbPsXFCj+Voo51zK1xp6zTTNFU98GTrkE2sGnSjXsoE2XhoHicl8WjBE97LwjNBmeXRgFQ55IIQRXt2SIAeXg9ceZmbvF8ZsMsMUMbm0Pre3WwrcEVltOOnw+vWrwki++DwIDAQAB",
   "permissions": [
     "storage"
