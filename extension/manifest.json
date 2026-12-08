@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "PhishLens for Gmail",
+  "version": "0.1.0",
+  "description": "Analyze opened Gmail messages with PhishLens without leaving Gmail.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtOSe+JqAAiBL9f9cB2d/2ToZV4536nLB5JpbwIbn9cqwPdZR9ECAoXQBP3/mICZIcfSDVJDoyA1D+zHcPIk1CJyJ3hEj1vKjLYPAmQwHWBWwXMruni4lXErEMfbt1dFM+ES849s2REJ5ZruXxFaOFK2921JAQe4dhocOwb6nwrA9mHGJvFv043etdTWFnoa/c8dPXmo0MGKPSVqamE9bbPsXFCj+Voo51zK1xp6zTTNFU98GTrkE2sGnSjXsoE2XhoHicl8WjBE97LwjNBmeXRgFQ55IIQRXt2SIAeXg9ceZmbvF8ZsMsMUMbm0Pre3WwrcEVltOOnw+vWrwki++DwIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "https://phishlens-api-6esn.onrender.com/*",
+    "https://vmbtdrmevlovvvfvtqmd.supabase.co/*",
+    "https://phishlens-gules.vercel.app/*",
+    "http://localhost:5173/*",
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "src/sw/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://phishlens-gules.vercel.app/*",
+        "http://localhost:5173/*"
+      ],
+      "js": [
+        "src/content/dashboard-bridge.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "src/content/gmail-detector.js",
+        "src/content/panel.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796732564.355639,
-    "seen": 1796733847.956125,
-    "ast_hash": "ff00d6abc28f3b2d2b731ac2e3c05abe",
+    "mtime": 1796734187.27787,
+    "seen": 1796734226.0540326,
+    "ast_hash": "89d3cf32bc57043ab7e5b4e10c98650d",
     "semantic_hash": ""
   },
   "docs/01-project-overview.md": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "docs/04-architecture.md": {
-    "mtime": 1796732564.3615541,
-    "seen": 1796733847.9581249,
-    "ast_hash": "b2f78c6194e72d946ff0499016e3ec7b",
+    "mtime": 1796734187.3131702,
+    "seen": 1796734226.0635586,
+    "ast_hash": "66920959cc2575626ff53b5a4a4d9f84",
     "semantic_hash": ""
   },
   "docs/05-backend-design.md": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "docs/13-testing-and-evaluation.md": {
-    "mtime": 1796733814.0630584,
-    "seen": 1796733847.9591246,
-    "ast_hash": "3558c383f229600e2308b23f9ac40b0b",
+    "mtime": 1796734187.3565905,
+    "seen": 1796734226.0720901,
+    "ast_hash": "a66b24d01c52d52bb1e666a980605cd3",
     "semantic_hash": ""
   },
   "docs/15-risks-and-limitations.md": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "docs/18-open-manual-actions.md": {
-    "mtime": 1796663746.1620355,
-    "seen": 1796665059.5371075,
-    "ast_hash": "5a3ea964d4626bf2a58e2e50530ceb88",
+    "mtime": 1796734187.4009554,
+    "seen": 1796734226.0783105,
+    "ast_hash": "bee56a3f9d7eb324b30726c81bca2b34",
     "semantic_hash": ""
   },
   "docs/20-model-parameters-and-features.md": {
@@ -1617,6 +1617,114 @@
     "mtime": 1796733804.0996027,
     "seen": 1796733847.9668372,
     "ast_hash": "ff17c0eda6fba50edf3688919544608c",
+    "semantic_hash": ""
+  },
+  "extension/manifest.json": {
+    "mtime": 1796734086.4111645,
+    "seen": 1796734225.9549224,
+    "ast_hash": "5a11b11d7306a094bd62cc6be0e73817",
+    "semantic_hash": ""
+  },
+  "extension/package.json": {
+    "mtime": 1796734086.4392607,
+    "seen": 1796734225.9549224,
+    "ast_hash": "d6f1fe2f0ddd9ba4ea8b7dc9f082733c",
+    "semantic_hash": ""
+  },
+  "extension/src/content/content.js": {
+    "mtime": 1796734165.9658265,
+    "seen": 1796734225.9549224,
+    "ast_hash": "6d63b69153c5af962f79243d761d00d5",
+    "semantic_hash": ""
+  },
+  "extension/src/content/dashboard-bridge.js": {
+    "mtime": 1796734103.338242,
+    "seen": 1796734225.9549224,
+    "ast_hash": "3f72ba1e2c2212477a70df1373b3b602",
+    "semantic_hash": ""
+  },
+  "extension/src/content/gmail-detector.js": {
+    "mtime": 1796734165.8758278,
+    "seen": 1796734225.9549224,
+    "ast_hash": "8f4448aa3f3a094eaddf53820cc6024a",
+    "semantic_hash": ""
+  },
+  "extension/src/content/panel.js": {
+    "mtime": 1796734165.9264455,
+    "seen": 1796734225.9549224,
+    "ast_hash": "a6eb70ef14a02adae91e5ef0dd10bf59",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/api-client.js": {
+    "mtime": 1796734130.7989833,
+    "seen": 1796734225.9549224,
+    "ast_hash": "0d7edf1547cffcfebffa4f6663d6b1d6",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/auth-manager.js": {
+    "mtime": 1796734103.324223,
+    "seen": 1796734225.9549224,
+    "ast_hash": "2c70f48420b902452d67936c264fb524",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/background.js": {
+    "mtime": 1796734130.897481,
+    "seen": 1796734225.9549224,
+    "ast_hash": "3d010dcf8aaf6ac78d305922ae84fae1",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/config.js": {
+    "mtime": 1796734086.470948,
+    "seen": 1796734225.9549224,
+    "ast_hash": "6d6b57140dccecab82653b8a131e5c60",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/package.json": {
+    "mtime": 1796734086.4580393,
+    "seen": 1796734225.9549224,
+    "ast_hash": "d0707362e90f00edd12435e9d3b9d71c",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/raw-email.js": {
+    "mtime": 1796734086.4862344,
+    "seen": 1796734225.9549224,
+    "ast_hash": "b1a4e97f005b48a25ade11834674b157",
+    "semantic_hash": ""
+  },
+  "extension/src/sw/result-cache.js": {
+    "mtime": 1796734130.8609614,
+    "seen": 1796734225.9549224,
+    "ast_hash": "a8ffc683c00782d8f97f4ac60a5f1b93",
+    "semantic_hash": ""
+  },
+  "extension/tests/api-client.test.mjs": {
+    "mtime": 1796734130.9327345,
+    "seen": 1796734225.9549224,
+    "ast_hash": "d176720f68f3413284a827fb39495dbb",
+    "semantic_hash": ""
+  },
+  "extension/tests/auth-manager.test.mjs": {
+    "mtime": 1796734103.3525963,
+    "seen": 1796734225.9549224,
+    "ast_hash": "91fa6084fdff3a86bb0d55a1b1c90986",
+    "semantic_hash": ""
+  },
+  "extension/tests/panel-state.test.mjs": {
+    "mtime": 1796734166.0317936,
+    "seen": 1796734225.9549224,
+    "ast_hash": "b81adef882277b93d38c50ea2d8b7dfc",
+    "semantic_hash": ""
+  },
+  "extension/tests/raw-email.test.mjs": {
+    "mtime": 1796734086.5015762,
+    "seen": 1796734225.9549224,
+    "ast_hash": "fdb3f1315669fbc62a75924778cc4924",
+    "semantic_hash": ""
+  },
+  "extension/README.md": {
+    "mtime": 1796734187.2359183,
+    "seen": 1796734226.1271634,
+    "ast_hash": "4849818e3fbbb1a3928328fbd3a14b9c",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
