@@ -125,6 +125,7 @@ sequenceDiagram
 | API | REST for the UI | `backend/app/api/analyses.py` |
 | Database | SQLAlchemy models (SQLite / Postgres) | `backend/app/db/` , `supabase/migrations/0001_init.sql` |
 | Web UI | floating collapsible sidebar shell, Recharts dashboard, history, detail, model card, profile, status, login | `frontend/src/` |
+| Gmail Extension | MV3 content scripts (Gmail open-message detector, Shadow DOM panel, dashboard session bridge) and service worker upload/refresh client | `extension/src/` |
 
 ## Deployment view
 ![Deployment](diagrams/fig5_deploy.png)

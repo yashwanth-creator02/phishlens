@@ -37,6 +37,8 @@ agent can report the false-positive rate at the shipped thresholds on mail the m
 
 ## Already handled - do not redo
 
+- **Gmail Chrome extension (`extension/`)**: Verified live in desktop Chrome against `mail.google.com` and `https://phishlens-gules.vercel.app` (inline full-width Shadow DOM panel below AI overview / subject header, `view=om` source fetch, dashboard session bridge, and `/analyses/:id` deep link).
+
 - **Inbound Email Forwarding via Cloudflare & Worker**: Domain `phislens.dpdns.org` delegated to Cloudflare DNS, Email Routing catch-all configured to Worker `phishlens-inbound`, forwarding raw emails with `X-Recipient` and `X-Webhook-Secret` to Render API `/api/webhooks/inbound`. `GET /api/forwarding` returns `alias_domain: "phislens.dpdns.org"` and `inbound_configured: true`. Documented in `docs/23-cloudflare-email-forwarding.md`.
 - **Docker Desktop & WSL2 Engine**: Windows host restarted and verified. Docker engine is running; local `docker build -f backend/Dockerfile -t phishlens-api backend` builds cleanly, and the containerized model loads and serves the 65-feature release model. Line endings in `entrypoint.sh` enforced as LF via `.gitattributes`.
 - **Phishing Pot Licence Terms (CC BY-NC 4.0)**: Acceptance confirmed by owner on 2026-11-13 for academic non-commercial research use; recorded in `docs/datasets/README.md`.

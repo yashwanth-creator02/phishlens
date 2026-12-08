@@ -171,9 +171,21 @@ legitimate bank alert.
 | `presentation/` | Review-1 deck and the script that edits it |
 | `datasets/README.md` | Corpus provenance and licensing notes |
 | `original/` | First project idea and early architecture notes |
-| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope designs and task plans (`2026-12-07-multi-model-evaluation-*`, `2026-12-07-dashboard-redesign-*`) |
+| `superpowers/specs/`, `superpowers/plans/` | Mini-project scope designs and task plans (`2026-12-07-multi-model-evaluation-*`, `2026-12-07-dashboard-redesign-*`, `2026-12-08-gmail-extension-*`) |
 | `demo_training_report_SYNTHETIC.md` | Recorded demo-model training output |
 | `frontend_refinement_report.md` | UI overhaul notes |
+
+## `extension/` - Gmail Manifest V3 extension
+
+| Path | Purpose |
+|---|---|
+| `manifest.json` | MV3 manifest with pinned extension ID, restricted host permissions, `storage` permission, icons, and content/service-worker wiring |
+| `package.json` | Node `node:test` runner configuration (zero runtime dependencies) |
+| `README.md` | Developer-mode install steps, usage, and demo privacy/security notes |
+| `assets/` | `logo.svg` brand mark and `16/32/48/128` PNG icons in `assets/icons/` |
+| `src/sw/` | MV3 service worker (`background.js`), `config.js`, `raw-email.js`, `auth-manager.js` (refresh mutex), `api-client.js` (upload + retry), `result-cache.js` |
+| `src/content/` | Classic content scripts: `dashboard-bridge.js`, `gmail-detector.js` (isolated Gmail DOM + `view=om` adapter), `panel.js` (full-width Shadow DOM UI), `content.js` |
+| `tests/` | `node:test` unit suites (`raw-email`, `auth-manager`, `api-client`, `panel-state`) |
 
 ## Other
 

@@ -6,7 +6,7 @@ Forward a suspicious email to the PhishLens bot address; get a **Low / Medium / 
 **verified against evidence actually found in the email** before they are shown.
 
 > Status: **v0.2.0** - a working end-to-end explainable triage system (parser -> 65 features across 6 groups -> model -> SHAP ->
-> verified reasons -> API -> web UI) with 144 backend and 51 frontend unit tests, plus a Playwright smoke test. Inbound
+> verified reasons -> API -> web UI) with 144 backend, 59 frontend, and 15 Gmail extension unit tests, plus a Playwright smoke test. Inbound
 > forwarding is active via Cloudflare Email Routing on `phislens.dpdns.org`. The released model is `xgboost-corpus-20261112-s7`,
 > an XGBoost over the 65 features, fitted on modern mailbox mail, Nazario pre-2024 phishing, and Kaggle CEAS 2008 / 419 scam corpora.
 > It measures a false-positive rate of 0.018 on held-out 2026 mail from that inbox, with phishing recall 0.770 and ROC-AUC 0.967.
@@ -35,6 +35,7 @@ detailed page behind it.
 |---|---|
 | `backend/` | FastAPI service: ingestion, 6 feature modules (65 features), model registry, SHAP, reason engine, risk bands, DB layer, tests, training scripts |
 | `frontend/` | React + TypeScript (Vite, Tailwind CSS v4, Radix UI, Recharts) web UI: floating sidebar shell, triage dashboard & analytics, history, analysis detail, model card, profile, status, Supabase login (email, Google, guest) |
+| `extension/` | Manifest V3 Chrome extension for desktop Gmail (`mail.google.com`): Shadow DOM panel, dashboard session bridge, service-worker upload & token refresh |
 | `supabase/migrations/` | PostgreSQL schema + Row-Level-Security policies |
 | `docs/` | **All documentation**: project log, plan, architecture, design docs, decisions (ADRs), the project report (Markdown), Review-1 slide deck, diagrams |
 | `scripts/` | `send_sample.py` (simulate the email webhook), `purge_old.py` (retention) |
@@ -62,9 +63,13 @@ python -m uvicorn app.main:app --reload --port 8000      # API docs: http://loca
 # 2) frontend (second terminal)
 cd frontend
 npm install
-npm test                                                 # 51 Vitest tests
+npm test                                                 # 59 Vitest tests
 npm run test:e2e                                         # Playwright smoke (signed-in part needs E2E_EMAIL/E2E_PASSWORD)
 npm run dev                                              # http://localhost:5173  (proxies /api to :8000)
+
+# 3) Gmail extension unit tests (optional, Node 20+)
+cd extension
+npm test                                                 # 15 node:test unit tests
 ```
 
 ### Windows shortcuts
@@ -114,6 +119,15 @@ PhishLens supports automatic email forwarding via Cloudflare Email Routing:
 4. The user views the result in their Dashboard or History.
 
 Detailed setup instructions are in [docs/23-cloudflare-email-forwarding.md](docs/23-cloudflare-email-forwarding.md).
+
+## Gmail Chrome extension (`extension/`)
+
+An unpacked Manifest V3 Chrome extension lets signed-in users analyze opened Gmail messages without leaving Gmail:
+1. Download the `phishlens-gmail-extension-v0.1.0.zip` asset from [GitHub Releases](https://github.com/yashwanth-creator02/phishlens/releases) (or use the `extension/` folder from a local checkout).
+2. Load `extension/` via `chrome://extensions` -> **Developer mode** -> **Load unpacked**.
+3. Sign in once on the PhishLens dashboard (`https://phishlens-gules.vercel.app`), open an email on `mail.google.com`, and click **Analyze** in the inline PhishLens panel below Gmail's AI overview / subject header.
+
+See [extension/README.md](extension/README.md) for usage and privacy details, and [docs/superpowers/specs/2026-12-08-gmail-extension-design.md](docs/superpowers/specs/2026-12-08-gmail-extension-design.md) for architecture notes.
 
 ## Important honesty notes
 
