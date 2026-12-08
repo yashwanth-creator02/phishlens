@@ -1,7 +1,21 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-type Options = { title: string; body: string; confirmLabel?: string; tone?: "danger" | "default" };
+type Options = {
+  title: string;
+  body: string;
+  confirmLabel?: string;
+  tone?: "danger" | "default";
+};
 type ConfirmApi = { ask: (options: Options) => Promise<boolean> };
 const ConfirmContext = createContext<ConfirmApi | null>(null);
 
@@ -11,7 +25,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const ask = useCallback((next: Options) => {
     setOptions(next);
-    return new Promise<boolean>((resolve) => { resolver.current = resolve; });
+    return new Promise<boolean>((resolve) => {
+      resolver.current = resolve;
+    });
   }, []);
 
   const answer = (value: boolean) => {
@@ -23,24 +39,28 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={{ ask }}>
       {children}
-      {options && (
-        <div className="dialog-backdrop">
-          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
-            <h2 id="confirm-title">{options.title}</h2>
-            <p>{options.body}</p>
-            <div className="dialog-actions">
-              <button type="button" className="btn" onClick={() => answer(false)}>Cancel</button>
-              <button
+      <Dialog open={options !== null} onOpenChange={(open) => !open && answer(false)}>
+        {options && (
+          <DialogContent role="alertdialog" showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>{options.title}</DialogTitle>
+              <DialogDescription>{options.body}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => answer(false)}>
+                Cancel
+              </Button>
+              <Button
                 type="button"
-                className={options.tone === "danger" ? "btn btn-danger" : "btn btn-accent"}
+                variant={options.tone === "danger" ? "destructive" : "default"}
                 onClick={() => answer(true)}
               >
                 {options.confirmLabel ?? "Confirm"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </ConfirmContext.Provider>
   );
 }

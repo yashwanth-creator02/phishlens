@@ -16,7 +16,7 @@ def parse_tokens() -> dict[str, dict[str, str]]:
     blocks: dict[str, dict[str, str]] = {}
     for name, pattern in (
         ("light", r":root\s*\{(.*?)\}"),
-        ("dark", r'\[data-theme="dark"\]\s*\{(.*?)\}'),
+        ("dark", r'(?:\.dark,\s*)?\[data-theme="dark"\]\s*\{(.*?)\}'),
     ):
         m = re.search(pattern, text, re.S)
         if not m:
@@ -72,8 +72,8 @@ def main() -> int:
             ("body text", "text", "bg", 4.5),
             ("muted text on surface", "muted", "surface", 4.5),
             ("muted text on bg", "muted", "bg", 4.5),
-            ("accent on surface", "accent", "surface", 4.5),
-            ("on-accent on accent", "on-accent", "accent", 4.5),
+            ("brand on surface", "brand", "surface", 4.5),
+            ("on-brand on brand", "on-brand", "brand", 4.5),
         ]
         for band in ("low", "medium", "high"):
             pairs.append((f"badge {band}", band, f"{band}-bg", 4.5))

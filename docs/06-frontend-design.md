@@ -1,48 +1,40 @@
 # 06 - Frontend design
 
-React 18 + TypeScript + Vite; `react-router-dom`; optional `@supabase/supabase-js`. Source: `frontend/src/`. Builds with `npm run build` (type-check + bundle).
+React 18 + TypeScript + Vite 5; `react-router-dom`; Tailwind CSS v4 (`@tailwindcss/vite`, `tw-animate-css`); Radix UI (`radix-ui`); `lucide-react`; `recharts`; optional `@supabase/supabase-js`. Source: `frontend/src/`. Builds with `npm run build` (`tsc --noEmit && vite build`).
+
+## Design system & shell (`dashboard-4-v1` layout)
+
+- **Tokens & typography (`frontend/src/styles.css`):** Neutral `oklch` light and dark color system with `@fontsource-variable/geist` sans and `@fontsource-variable/geist-mono` monospace typography, `color-scheme: light dark`, and WCAG AA semantic risk tokens (`--low`, `--medium`, `--high` and translucent backgrounds verified by `scripts/check_contrast.py`).
+- **Theme switching (`frontend/src/lib/theme.tsx`):** Syncs `.dark` and `data-theme="dark"` on `<html>`, persists to `localStorage("phishlens-theme")`, and supports both the header theme button and the `d` keyboard shortcut (ignored while typing inside inputs, textareas, selects, or `contentEditable` elements).
+- **Floating collapsible shell (`frontend/src/components/AppShell.tsx`):**
+  - `AppSidebar`: Floating collapsible sidebar (`Cmd/Ctrl+B`), brand mark (`Logo`), primary `"Analyse email"` action + `"Search history"` shortcut, `Work` (`Dashboard`, `History`) and `Reference` (`Model`, `How it works`, `Status`) groups inside `<nav role="navigation" aria-label="Primary">`, a dismissible `SidebarForwardingCard` widget in the footer, and the `Profile` link. Collapses into an icon rail on desktop and a `Sheet` drawer on mobile.
+  - `AppHeader`: Mobile menu button, desktop `SidebarTrigger` (`Ctrl+B` tooltip), route `Breadcrumb`, theme toggle, and `NavUser` avatar dropdown menu.
 
 ## Screens
 
-Six top-level screens, each with one job. The navigation groups them into the two screens an analyst works in all day and the three reference screens, separated by a rule in the top bar.
+Six top-level screens plus analysis detail and login, each with one clear job:
 
 | Route | File | Shows |
 |---|---|---|
-| `/` | `pages/Dashboard.tsx` | upload box (.eml), band-count strip, the five most recent analyses |
-| `/history` | `pages/History.tsx` | the full record list: search, band filter, sort, page size, pagination |
-| `/analyses/:id` | `pages/AnalysisDetail.tsx` | band bar + score + guidance, **reasons** (tagged by evidence group), inline-forward notice, sender-history note, evidence (links with shown-vs-real, attachments, authentication, preview), optional SHAP feature table, delete |
-| `/model` | `pages/Model.tsx` | active model card, band thresholds, training metrics, limitations |
-| `/how-it-works` | `pages/HowItWorks.tsx` | the six pipeline steps |
-| `/profile` | `pages/Profile.tsx` | signed-in identity, forwarding alias, trusted-sender baseline upload, sign out |
-| `/status` | `pages/Status.tsx` | API health and model identity, service metrics |
-| `/login` | `pages/Login.tsx` | Supabase email/password; hidden when auth is disabled |
+| `/` | `pages/Dashboard.tsx` | Forwarding alias banner, drag-and-drop `UploadBox` (with 4 sample `.eml` quick tests), 4 KPI cards (`Total analyses`, `High risk`, `Medium risk`, `Low risk`), real-data Recharts analytics (`AnalysesAreaChart` with 7-90 day selector, `HighRiskRateChart` 7-day trend, `RiskMixChart` donut), `QuickActions` card, and 5 most recent analyses |
+| `/history` | `pages/History.tsx` | Full record list: search, `?band=` URL query initialization and band filter buttons, sort, page size, pagination |
+| `/analyses/:id` | `pages/AnalysisDetail.tsx` | Verdict card with `RiskBadge`, `BandBar`, guidance, **reasons** (`ReasonCard` tagged by evidence group + `Verified` badge), inline-forward notice, sender-history note, `EvidencePanel` (links with shown-vs-real text, attachment metadata, SPF/DKIM/DMARC auth badges, message preview), on-demand SHAP `FeatureTable`, raw headers, `Dialog` delete confirmation |
+| `/model` | `pages/Model.tsx` | Active model card, band thresholds, training metrics, out-of-sample metrics, five-candidate + ensemble comparison table, limitations |
+| `/how-it-works` | `pages/HowItWorks.tsx` | Six pipeline step cards (`01`-`06`), six feature-group cards, evidence-verification explanation |
+| `/profile` | `pages/Profile.tsx` | Signed-in identity, verification-gated forwarding alias, data-handling notice, trusted-sender baseline upload, sign out |
+| `/status` | `pages/Status.tsx` | API health banner, service & classifier cards, training metrics table |
+| `/login` | `pages/Login.tsx` | Two-column layout: capabilities overview + sign-in / create-account card (email/password, Google OAuth, Guest session) + dismissible forwarding notice |
 
-The Dashboard deliberately does not repeat the History controls. It answers "what needs my attention right now"; History answers "find a specific earlier result". A screen that did both would make the analyst filter a list of five.
+## Important UI contracts
 
-* `api/client.ts` - typed fetch wrapper; adds `Authorization: Bearer <Supabase access token>` when Supabase is configured. In dev, Vite proxies `/api` to :8000 (no CORS); in Docker nginx does.
-* LOW results are titled "Minor signals noticed", MEDIUM/HIGH "Why this message looks suspicious".
-* The UI states plainly that explanations are checked against the email and that it does not replace the user's judgement.
+- `api/client.ts` wraps `fetch`, attaching `Authorization: Bearer <Supabase access token>` when Supabase is configured. In dev, Vite proxies `/api` to `:8000`; in Docker nginx does.
+- Dashboard charts compute strictly from real `/api/analyses` records (`src/lib/analytics.ts`) with honest empty states when zero analyses exist.
+- `LOW` results are titled "Minor signals noticed" and never presented as "safe"; `HIGH` results state that scores above 70 saturate on strong signals (`very likely phishing`).
+- `MEDIUM`/`HIGH` results are titled "Why this message looks suspicious", and the footer reminds the user that evidence-verified reasons do not replace judgement.
+- Note on screenshots: `docs/screenshots/` holds earlier v0.2 captures from before the `dashboard-4-v1` redesign; regenerate them against a running instance when updating the submission deck.
 
-## Screenshots (captured from the running app)
-![Dashboard](screenshots/dashboard.png)
-![Analysis detail](screenshots/analysis_detail.png)
-![Login page](screenshots/login.png)
+## History of UI work
 
-Note: in the SHAP table, some features show contributions that look odd (e.g. a failed SPF with a negative contribution). That is a property of the *synthetic* demo model (legitimate synthetic mail also fails SPF sometimes); it is exactly the kind of thing to examine with real data. Reasons only use risk-*raising* contributions.
-
-## Next UI work
-Reason wording review; "report as phishing / mark as safe" feedback buttons (also feeds sender history); Supabase password reset flow; browser add-on reuse of `api/client.ts`.
-
-Completed in v0.1 UI polish:
-- History search and risk-band filtering controls.
-- Mobile layout polish with responsive wrapping for headers, stat cards, and evidence tables.
-- WCAG AA contrast compliance and accessibility pass (focus visible outlines, `role="status"` on loaders, skip links).
-- Honest stat strip reporting loaded counts and capping limits.
-- Bounded, high-contrast typography and design token system.
-
-Completed in the v0.2 screen split:
-- Six separate screens with one job each: Dashboard, History, Profile, Model, Status, How it works.
-- The top bar separates the working screens (Dashboard, History) from the reference screens (Model, How it works, Status), and the signed-in address and Profile sit on the right.
-- The active destination carries `aria-current="page"` and a colour and weight change, so the current screen is not signalled by colour alone.
-- The Profile screen owns the account surface that used to be mixed into Settings, and Settings itself is gone: the model card lives on `/model`, where the other model facts already were.
-- Every screen uses the same page-header shape: an H1, one line of purpose, and the page action on the right.
+- **v0.1 UI polish:** History search/band filtering, responsive layout, WCAG AA contrast check (`scripts/check_contrast.py`), honest stat capping notes, `role="status"` loaders, keyboard focus rings.
+- **v0.2 screen split:** Six top-level routes separated into Work vs Reference groups, `aria-current="page"`, Profile owning account/alias/baseline, unified page headers.
+- **2026-12-07 `dashboard-4-v1` redesign:** Migrated to Tailwind CSS v4 + `oklch` light/dark theme + shadcn-style Radix primitives (`frontend/src/components/ui/`), floating collapsible `AppSidebar` + `AppHeader` with breadcrumbs & `NavUser`, real-data Recharts analytics bento grid (`AnalysesAreaChart`, `HighRiskRateChart`, `RiskMixChart`, `QuickActions`), and consistent `Card` / `Badge` / `Dialog` styling across all 8 routes.

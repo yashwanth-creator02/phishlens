@@ -24,3 +24,12 @@ This report summarizes the implementation of 12 correctness, accessibility, and 
 - Executed `npm --prefix frontend run build` successfully.
 - Verified TypeScript compilation (`tsc --noEmit`) and Vite production bundling (`vite build`) complete without errors.
 - Verified all CSS tokens, class names, and layout structures remain intact without introducing new dependencies or emojis.
+
+## 2026-12-07 Dashboard-4-v1 System Redesign
+
+- Adopted Tailwind CSS v4 (`@tailwindcss/vite`, `tw-animate-css`), Radix UI primitives (`frontend/src/components/ui/`), Lucide icons, Geist sans/mono fonts, and Recharts while preserving Vite 5 + React 18 + React Router v6 + Supabase Auth.
+- Replaced custom layout stylesheets (`shell.css`, `report.css`, `status.css`) with a unified `oklch` neutral light/dark palette (`frontend/src/styles.css`) and WCAG AA semantic risk tokens (`scripts/check_contrast.py` passing in both modes).
+- Rebuilt `AppShell` with a floating collapsible `AppSidebar` (`Cmd/Ctrl+B`), `AppHeader` (`SidebarTrigger`, route `Breadcrumb`, theme toggle + `d` hotkey, `NavUser` menu), and `SidebarForwardingCard`.
+- Upgraded `Dashboard` to a 4-column bento grid featuring real-data `AnalysesAreaChart` (7-90 day range picker), `HighRiskRateChart`, `RiskMixChart`, `QuickActions`, `UploadBox`, and recent activity rows.
+- Restyled `History` (adding `?band=` query param support), `AnalysisDetail`, `Model`, `HowItWorks`, `Profile`, `Status`, `Login`, and `NotFound` using shared `Card`, `Badge`, `Button`, `Dialog`, and `Input` components.
+

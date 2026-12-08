@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { Health, ModelInfo } from "../types";
-import "../styles/status.css";
+import { api } from "@/api/client";
+import { useRefresh } from "@/lib/refresh";
+import type { Health, ModelInfo } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Status() {
+  const { refreshKey, setRefreshing } = useRefresh();
   const [health, setHealth] = useState<Health | null>(null);
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -11,33 +15,48 @@ export default function Status() {
 
   useEffect(() => {
     let live = true;
+    setRefreshing(true);
     Promise.all([api.health(), api.model()])
       .then(([h, m]) => {
         if (!live) return;
         setHealth(h);
         setModel(m);
+        setError(null);
         setCheckedAt(new Date().toLocaleString());
       })
       .catch((e) => {
         if (live) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (live) setRefreshing(false);
       });
-    return () => { live = false; };
-  }, []);
+    return () => {
+      live = false;
+      setRefreshing(false);
+    };
+  }, [refreshKey, setRefreshing]);
 
   if (error) {
     return (
-      <section className="page">
-        <h1>Status</h1>
-        <p className="error" role="alert">Could not load status: {error}</p>
+      <section className="space-y-4">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">Status</h1>
+        <Card className="border-[color-mix(in_srgb,var(--high)_40%,transparent)]">
+          <CardContent>
+            <p className="text-sm font-medium text-[var(--high)]" role="alert">
+              Could not load status: {error}
+            </p>
+          </CardContent>
+        </Card>
       </section>
     );
   }
 
   if (!health || !model) {
     return (
-      <section className="page" aria-busy="true">
-        <h1>Status</h1>
-        <p className="muted">Loading service status...</p>
+      <section className="space-y-4" aria-busy="true">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">Status</h1>
+        <p className="text-sm text-muted-foreground">Loading service status...</p>
+        <Skeleton className="h-32 w-full" />
       </section>
     );
   }
@@ -45,62 +64,180 @@ export default function Status() {
   const healthy = health.status === "ok" && health.model_loaded;
 
   return (
-    <section className="page">
-      <h1>Status</h1>
-      <div className="status-overview-banner">
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span className={`badge ${healthy ? "low" : "medium"}`}>
-            {healthy ? "OPERATIONAL" : "DEGRADED"}
-          </span>
-          <span style={{ fontWeight: 600 }}>
-            {healthy ? "All Core Systems Healthy" : "API Running Without Active Model"}
-          </span>
-        </div>
-        <span className="muted mono" style={{ fontSize: "0.85rem" }}>Checked: {checkedAt}</span>
+    <section className="flex flex-col gap-5">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">Status</h1>
+        <p className="text-sm text-muted-foreground">
+          Live API health, model registry status, and active classifier metadata.
+        </p>
       </div>
 
-      <div className="grid2">
-        <article className="card">
-          <h2>API Service</h2>
-          <dl className="facts">
-            <div><dt>State</dt><dd><span className={`badge ${health.status === "ok" ? "low" : "medium"}`}>{health.status.toUpperCase()}</span></dd></div>
-            <div><dt>Model loaded</dt><dd>{health.model_loaded ? <span className="badge low">YES</span> : <span className="badge high">NO</span>}</dd></div>
-            <div><dt>Auth mode</dt><dd className="mono">{health.auth_mode}</dd></div>
-            {health.model && <div><dt>Active model</dt><dd className="mono">{health.model}</dd></div>}
-            {health.detail && <div><dt>Detail</dt><dd>{health.detail}</dd></div>}
-          </dl>
-        </article>
+      <Card
+        size="sm"
+        className="border-l-4"
+        style={{ borderLeftColor: healthy ? "var(--low)" : "var(--medium)" }}
+      >
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Badge
+              variant="outline"
+              className="font-mono text-xs"
+              style={
+                healthy
+                  ? {
+                      backgroundColor: "var(--low-bg)",
+                      color: "var(--low)",
+                    }
+                  : {
+                      backgroundColor: "var(--medium-bg)",
+                      color: "var(--medium)",
+                    }
+              }
+            >
+              {healthy ? "OPERATIONAL" : "DEGRADED"}
+            </Badge>
+            <span className="text-sm font-semibold">
+              {healthy ? "All Core Systems Healthy" : "API Running Without Active Model"}
+            </span>
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            Checked: {checkedAt}
+          </span>
+        </CardContent>
+      </Card>
 
-        <article className="card">
-          <h2>Classifier Model</h2>
-          <dl className="facts">
-            <div><dt>Version tag</dt><dd className="mono">{model.version_tag}</dd></div>
-            <div><dt>Algorithm</dt><dd className="mono">{model.algorithm.toUpperCase()}</dd></div>
-            <div><dt>Feature vector</dt><dd className="mono">{model.n_features} features</dd></div>
-            <div><dt>Data source</dt><dd>{model.data_source}</dd></div>
-            {model.trained_at && <div><dt>Trained at</dt><dd className="mono">{model.trained_at}</dd></div>}
-          </dl>
-        </article>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>API Service</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="flex min-w-0 flex-col gap-2.5 text-sm">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
+                <dt className="text-muted-foreground">State</dt>
+                <dd>
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-xs"
+                    style={
+                      health.status === "ok"
+                        ? { backgroundColor: "var(--low-bg)", color: "var(--low)" }
+                        : {
+                            backgroundColor: "var(--medium-bg)",
+                            color: "var(--medium)",
+                          }
+                    }
+                  >
+                    {health.status.toUpperCase()}
+                  </Badge>
+                </dd>
+              </div>
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
+                <dt className="text-muted-foreground">Model loaded</dt>
+                <dd>
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-xs"
+                    style={
+                      health.model_loaded
+                        ? { backgroundColor: "var(--low-bg)", color: "var(--low)" }
+                        : { backgroundColor: "var(--high-bg)", color: "var(--high)" }
+                    }
+                  >
+                    {health.model_loaded ? "YES" : "NO"}
+                  </Badge>
+                </dd>
+              </div>
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b pb-2">
+                <dt className="text-muted-foreground">Auth mode</dt>
+                <dd className="font-mono text-xs">{health.auth_mode}</dd>
+              </div>
+              {health.model && (
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                  <dt className="shrink-0 text-muted-foreground">Active model</dt>
+                  <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{health.model}</dd>
+                </div>
+              )}
+              {health.detail && (
+                <div className="flex min-w-0 flex-col gap-1">
+                  <dt className="text-muted-foreground">Detail</dt>
+                  <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">{health.detail}</dd>
+                </div>
+              )}
+            </dl>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Classifier Model</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="flex min-w-0 flex-col gap-2.5 text-sm">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Version tag</dt>
+                <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{model.version_tag}</dd>
+              </div>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Algorithm</dt>
+                <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{model.algorithm.toUpperCase()}</dd>
+              </div>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Feature vector</dt>
+                <dd className="font-mono text-xs">{model.n_features} features</dd>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 border-b pb-2">
+                <dt className="text-muted-foreground">Data source</dt>
+                <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">{model.data_source}</dd>
+              </div>
+              {model.trained_at && (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">Trained at</dt>
+                  <dd className="font-mono text-xs">{model.trained_at}</dd>
+                </div>
+              )}
+            </dl>
+          </CardContent>
+        </Card>
       </div>
 
-      <article className="card" style={{ marginTop: 16 }}>
-        <h2>Training metrics</h2>
-        {Object.keys(model.metrics).length === 0 ? (
-          <p className="muted">No metrics recorded for this model.</p>
-        ) : (
-          <table className="fact-table">
-            <thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
-            <tbody>
-              {Object.entries(model.metrics).map(([name, value]) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>{typeof value === "number" ? value.toFixed(4) : String(value)}</td>
+      <Card>
+        <CardHeader>
+          <CardTitle>Training metrics</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto p-0">
+          {Object.keys(model.metrics).length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted-foreground">
+              No metrics recorded for this model.
+            </p>
+          ) : (
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-y bg-muted/50 font-mono text-muted-foreground">
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Metric
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Value
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </article>
+              </thead>
+              <tbody className="divide-y divide-border font-mono">
+                {Object.entries(model.metrics).map(([name, value]) => (
+                  <tr key={name} className="hover:bg-muted/40">
+                    <th scope="row" className="px-4 py-2 font-normal text-muted-foreground">
+                      {name}
+                    </th>
+                    <td className="px-4 py-2 tabular-nums">
+                      {typeof value === "number" ? value.toFixed(4) : String(value)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }

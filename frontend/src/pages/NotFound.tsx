@@ -1,12 +1,32 @@
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function NotFound() {
   return (
-    <section className="page">
-      <p className="eyebrow">404</p>
-      <h1>Page not found</h1>
-      <p className="muted">That address does not match a page in this console.</p>
-      <Link className="btn btn-accent" to="/">Back to dashboard</Link>
-    </section>
+    <div className="flex min-h-svh items-center justify-center p-6">
+      <Card className="w-full max-w-md text-center">
+        <CardHeader>
+          <p className="font-mono text-xs text-muted-foreground">404</p>
+          <CardTitle>
+            <h1 className="font-heading text-xl font-semibold">Page not found</h1>
+          </CardTitle>
+          <CardDescription>
+            That address does not match a page in this console.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild size="sm">
+            <Link to="/">Back to dashboard</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

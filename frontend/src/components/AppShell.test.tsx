@@ -1,8 +1,14 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { SessionProvider } from "../auth";
 import { AppShell } from "./AppShell";
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.classList.remove("dark");
+  document.documentElement.removeAttribute("data-theme");
+});
 
 function renderShell(path: string) {
   return render(
@@ -40,18 +46,20 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: /expand sidebar/i })).toBeInTheDocument();
   });
 
-  it("renders theme toggle button and toggles theme", () => {
+  it("renders theme toggle and refresh button in the header", () => {
     renderShell("/");
     const toggle = screen.getByRole("button", { name: /theme/i });
     expect(toggle).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-pressed");
     fireEvent.click(toggle);
     expect(toggle).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /refresh/i })).toBeInTheDocument();
   });
 
-  it("updates page title per route and does not steal focus on mount", () => {
+  it("updates page title and header breadcrumb per route without stealing focus", () => {
     renderShell("/history");
     expect(document.title).toBe("History | PhishLens");
+    expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent("History");
     expect(screen.getByText("PhishLens v0.2.0")).toBeInTheDocument();
     const menuBtn = screen.getByRole("button", { name: /toggle navigation menu/i });
     expect(document.activeElement).not.toBe(menuBtn);

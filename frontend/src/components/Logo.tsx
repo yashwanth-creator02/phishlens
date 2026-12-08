@@ -40,14 +40,14 @@ export function Logo({ size = 20, className, style }: LogoProps) {
         cx="12"
         cy="12"
         r="4.5"
-        stroke="var(--accent)"
+        stroke="var(--primary)"
         strokeWidth="1.75"
         strokeLinecap="round"
       />
       {/* Precision Reticle Axis Points */}
       <path
         d="M12 5.5v2M12 16.5v2M5.5 12h2M16.5 12h2"
-        stroke="var(--accent)"
+        stroke="var(--primary)"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -59,7 +59,7 @@ export function Logo({ size = 20, className, style }: LogoProps) {
         height="3.2"
         rx="0.6"
         transform="rotate(45 12 12)"
-        fill="var(--accent)"
+        fill="var(--primary)"
       />
     </svg>
   );

@@ -6,7 +6,7 @@ Forward a suspicious email to the PhishLens bot address; get a **Low / Medium / 
 **verified against evidence actually found in the email** before they are shown.
 
 > Status: **v0.2.0** - a working end-to-end explainable triage system (parser -> 65 features across 6 groups -> model -> SHAP ->
-> verified reasons -> API -> web UI) with 131 backend and 33 frontend unit tests, plus a Playwright smoke test. Inbound
+> verified reasons -> API -> web UI) with 144 backend and 51 frontend unit tests, plus a Playwright smoke test. Inbound
 > forwarding is active via Cloudflare Email Routing on `phislens.dpdns.org`. The released model is `xgboost-corpus-20261112-s7`,
 > an XGBoost over the 65 features, fitted on modern mailbox mail, Nazario pre-2024 phishing, and Kaggle CEAS 2008 / 419 scam corpora.
 > It measures a false-positive rate of 0.018 on held-out 2026 mail from that inbox, with phishing recall 0.770 and ROC-AUC 0.967.
@@ -34,7 +34,7 @@ detailed page behind it.
 | Path | What |
 |---|---|
 | `backend/` | FastAPI service: ingestion, 6 feature modules (65 features), model registry, SHAP, reason engine, risk bands, DB layer, tests, training scripts |
-| `frontend/` | React + TypeScript (Vite) web UI: dashboard, history, analysis detail, model card, profile, status, Supabase login (email, Google, guest) |
+| `frontend/` | React + TypeScript (Vite, Tailwind CSS v4, Radix UI, Recharts) web UI: floating sidebar shell, triage dashboard & analytics, history, analysis detail, model card, profile, status, Supabase login (email, Google, guest) |
 | `supabase/migrations/` | PostgreSQL schema + Row-Level-Security policies |
 | `docs/` | **All documentation**: project log, plan, architecture, design docs, decisions (ADRs), the project report (Markdown), Review-1 slide deck, diagrams |
 | `scripts/` | `send_sample.py` (simulate the email webhook), `purge_old.py` (retention) |
@@ -56,13 +56,13 @@ cd backend
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 python -m training.train --source synthetic --n 2400 --out models --reports reports --activate   # DEMO model, ~60 s
-python -m pytest -q                                      # 131 pass, 1 skipped (needs Supabase creds)
+python -m pytest -q                                      # 144 pass, 1 skipped (needs Supabase creds)
 python -m uvicorn app.main:app --reload --port 8000      # API docs: http://localhost:8000/docs
 
 # 2) frontend (second terminal)
 cd frontend
 npm install
-npm test                                                 # 33 Vitest tests
+npm test                                                 # 51 Vitest tests
 npm run test:e2e                                         # Playwright smoke (signed-in part needs E2E_EMAIL/E2E_PASSWORD)
 npm run dev                                              # http://localhost:5173  (proxies /api to :8000)
 ```

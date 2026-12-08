@@ -28,7 +28,7 @@ Design: `docs/superpowers/specs/2026-12-07-multi-model-evaluation-design.md`.
 ## Stack
 
 - Backend: Python 3.11+ (CI and Docker use 3.12), FastAPI, SQLAlchemy 2, Pydantic Settings, scikit-learn, XGBoost, SHAP, joblib.
-- Frontend: React 18, TypeScript, Vite 5, Supabase authentication (email + password, Google, or a guest session).
+- Frontend: React 18, TypeScript, Vite 5, Tailwind CSS v4, Radix UI, Recharts, Lucide icons, Supabase authentication (email + password, Google, or a guest session).
 - Data: SQLite by default for local development; PostgreSQL/Supabase schema in `supabase/migrations/`.
 - Packaging: Docker Compose, Makefiles, GitHub Actions.
 
@@ -38,7 +38,7 @@ Design: `docs/superpowers/specs/2026-12-07-multi-model-evaluation-design.md`.
 |---|---|
 | `backend/app/` | FastAPI app, API routes, config, DB models/repository, ingestion, feature extraction, model registry, SHAP reasons, risk bands, analysis service |
 | `backend/training/` | Synthetic/corpus data generation and model training entry point |
-| `backend/tests/` | Pytest suite (143 pass; one live-only Supabase RLS test skips without credentials) |
+| `backend/tests/` | Pytest suite (144 pass; one live-only Supabase RLS test skips without credentials) |
 | `backend/release/` | The audited model the Docker image serves; empty until a release passes the privacy audit |
 | `backend/data/sample_emails/` | Demo `.eml` files used by the UI and tests |
 | `frontend/src/` | React pages, components, typed API client |
@@ -236,7 +236,7 @@ Also upload at least one sample email through the UI or API and confirm a scored
 - Hugging Face hosting is ruled out: Docker Spaces need a paid plan and free ZeroGPU Spaces need a 30-day-old account
   (HTTP 402 on both). The backend target is now Render's free Docker web service via `render.yaml` (512 MB, 0.1 CPU,
   sleeps after 15 idle minutes). Peak RSS for one demo analysis measured ~257 MB locally.
-- The frontend has Vitest coverage for the API client, case helpers, shell, login, and feature table, and a Playwright
+- The frontend has Vitest coverage (51 tests across 13 files) for the API client, case helpers, analytics helpers, theme provider, refresh context, UI delta primitive, shell, dashboard, history, model card, login, profile, and feature table, and a Playwright
   smoke suite whose signed-in journey needs seeded credentials; there is no linter.
 - `requirements.lock.txt` exists but is not used by install, CI, or Docker targets.
 - The report references `docs/original/synopsis_mini_project_phishlens.docx`, which is not present in the repository.
