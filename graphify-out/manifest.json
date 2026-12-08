@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796734680.8222084,
-    "seen": 1796735155.6200857,
-    "ast_hash": "89d3cf32bc57043ab7e5b4e10c98650d",
+    "mtime": 1796735158.853734,
+    "seen": 1796735364.5819962,
+    "ast_hash": "bb0f39117fcef432528cb5ae04333023",
     "semantic_hash": ""
   },
   "docs/01-project-overview.md": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "docs/13-testing-and-evaluation.md": {
-    "mtime": 1796734680.8238368,
-    "seen": 1796735155.6230857,
-    "ast_hash": "a66b24d01c52d52bb1e666a980605cd3",
+    "mtime": 1796735158.9028106,
+    "seen": 1796735364.5964856,
+    "ast_hash": "8a4c93bdc99e5e330654b91303eedb26",
     "semantic_hash": ""
   },
   "docs/15-risks-and-limitations.md": {
@@ -1632,9 +1632,9 @@
     "semantic_hash": ""
   },
   "extension/src/content/content.js": {
-    "mtime": 1796735126.2730744,
-    "seen": 1796735155.6048837,
-    "ast_hash": "fa12b6b319565ff81802a080e1cf8302",
+    "mtime": 1796735341.0891604,
+    "seen": 1796735364.5147896,
+    "ast_hash": "f291d641bf880f819aacc5e1b405f791",
     "semantic_hash": ""
   },
   "extension/src/content/dashboard-bridge.js": {
@@ -1644,15 +1644,15 @@
     "semantic_hash": ""
   },
   "extension/src/content/gmail-detector.js": {
-    "mtime": 1796735126.088583,
-    "seen": 1796735155.6048837,
-    "ast_hash": "93bae33061231832b9687227eb2533e7",
+    "mtime": 1796735341.0443835,
+    "seen": 1796735364.5158744,
+    "ast_hash": "583367a266ee755b6f6616de9c4b8176",
     "semantic_hash": ""
   },
   "extension/src/content/panel.js": {
-    "mtime": 1796735126.1741211,
-    "seen": 1796735155.6048837,
-    "ast_hash": "66bfbc1c4f8b91333915e526f8032299",
+    "mtime": 1796735341.0664258,
+    "seen": 1796735364.5158744,
+    "ast_hash": "6ebd2df44a81edb03c6c21f4d96edbf5",
     "semantic_hash": ""
   },
   "extension/src/sw/api-client.js": {
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "extension/tests/panel-state.test.mjs": {
-    "mtime": 1796735138.3977323,
-    "seen": 1796735155.6048837,
-    "ast_hash": "8a48d7fd0227e3f633190556614cf396",
+    "mtime": 1796735350.1080651,
+    "seen": 1796735364.5224745,
+    "ast_hash": "74b00790505343667d41c3c2a42574e3",
     "semantic_hash": ""
   },
   "extension/tests/raw-email.test.mjs": {
@@ -1728,33 +1728,33 @@
     "semantic_hash": ""
   },
   "extension/assets/icons/icon-128.png": {
-    "mtime": 1796735090.8437412,
-    "seen": 1796735155.633601,
-    "ast_hash": "b980d5e0a8833021ce7ac571395f44bd",
+    "mtime": 1796735307.5838418,
+    "seen": 1796735364.6465871,
+    "ast_hash": "58c28902855b0a4c8a2fe151011a3599",
     "semantic_hash": ""
   },
   "extension/assets/icons/icon-16.png": {
-    "mtime": 1796735090.7657113,
-    "seen": 1796735155.633601,
-    "ast_hash": "9512dc6e78ec2185d422e423479ac35b",
+    "mtime": 1796735307.465485,
+    "seen": 1796735364.6465871,
+    "ast_hash": "5bd10a21ed1818459ef26f4f4be6302f",
     "semantic_hash": ""
   },
   "extension/assets/icons/icon-32.png": {
-    "mtime": 1796735090.7901216,
-    "seen": 1796735155.633601,
-    "ast_hash": "a69d6273042a2608774c3214c5353a29",
+    "mtime": 1796735307.5033896,
+    "seen": 1796735364.6465871,
+    "ast_hash": "781fca538ff758e38365a743b95a2eb5",
     "semantic_hash": ""
   },
   "extension/assets/icons/icon-48.png": {
-    "mtime": 1796735090.8053067,
-    "seen": 1796735155.633601,
-    "ast_hash": "7320af1bc538cbe254bbb2af3126f312",
+    "mtime": 1796735307.538054,
+    "seen": 1796735364.6465871,
+    "ast_hash": "12a6ec249c9f06cc0c652e95c754ebd7",
     "semantic_hash": ""
   },
   "extension/assets/logo.svg": {
-    "mtime": 1794510208.1019475,
-    "seen": 1796735155.633601,
-    "ast_hash": "ca008c9a84b64706761cfd644b08c62c",
+    "mtime": 1796735289.004127,
+    "seen": 1796735364.6465871,
+    "ast_hash": "f911216489a9e7ed7b7e00d667d7e5c3",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

@@ -97,6 +97,13 @@
       if (containsThreadHeader || containsMessages) {
         return cur;
       }
+      if (typeof globalScope.getComputedStyle === "function") {
+        const cs = globalScope.getComputedStyle(parent);
+        if (cs && cs.display && cs.display.includes("flex") && cs.flexDirection === "row") {
+          cur = parent;
+          continue;
+        }
+      }
       cur = parent;
     }
     return cur;

@@ -1,17 +1,17 @@
 # Graph Report - phishlens  (2026-12-08)
 
 ## Corpus Check
-- 267 files · ~171,994 words
+- 267 files · ~172,211 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: .mmd 9, (none) 8, .eml 8)
 
 ## Summary
-- 2037 nodes · 4832 edges · 136 communities (105 shown, 31 thin omitted)
+- 2037 nodes · 4831 edges · 136 communities (105 shown, 31 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 246 edges (avg confidence: 0.93)
 - Token cost: 61,288 input · 32,468 output
 
 ## Graph Freshness
-- Built from commit: `b6038ea8`
+- Built from commit: `37e55b8d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -157,8 +157,8 @@
 ## Surprising Connections (you probably didn't know these)
 - `3.2 Interfaces` --references--> `Settings`  [INFERRED]
   docs/report/final-report.md → backend/app/core/config.py
-- `2026-11-06 (deployment) - Branches merged, frontend live on Vercel, Supabase provisioned` --references--> `init_db()`  [INFERRED]
-  docs/02-project-log.md → backend/app/db/session.py
+- `Important UI contracts` --references--> `safeRedirectPath()`  [INFERRED]
+  docs/06-frontend-design.md → frontend/src/auth.tsx
 - `2026-11-06 (later) - Real-corpus download, loader fix, and the first measured result` --references--> `load_dir()`  [INFERRED]
   docs/02-project-log.md → backend/training/corpus.py
 - `Corpus preparation` --references--> `load_dir()`  [INFERRED]
@@ -535,7 +535,7 @@ Cohesion: 0.33
 Nodes (5): Install (Developer Mode), PhishLens for Gmail (Chrome Extension), Privacy & Security Notice (Demo Grade), Tests, Usage
 
 ### Community 113 - "content.js"
-Cohesion: 0.90
+Cohesion: 0.80
 Nodes (4): disconnectPort(), refreshState(), render(), runAnalysis()
 
 ### Community 114 - "PhishLens Dashboard & Full-App Redesign (`dashboard-4-v1` System)"
@@ -607,7 +607,7 @@ Nodes (9): Task 4: Isolated Gmail Detector, Shadow DOM Panel UI, and Content Scr
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2. Shared UI Primitives (`frontend/src/components/ui/`)` connect `chart.tsx` to `cn`, `react`, `PhishLens Dashboard & Full-App Redesign (`dashboard-4-v1` System)`, `email_parser.py`, `react`?**
-  _High betweenness centrality (0.207) - this node is a cross-community bridge._
+  _High betweenness centrality (0.194) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `cn()` (e.g. with ``frontend/`` and `2. Shared UI Primitives (`frontend/src/components/ui/`)`) actually correct?**
   _`cn()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `phishlens-backend`, `RFC-2822`, `Inbound Webhook Endpoint` to the rest of the system?**
@@ -615,7 +615,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Data Repository and Profiles` be split into smaller, more focused modules?**
   _Cohesion score 0.10333333333333333 - nodes in this community are weakly interconnected._
 - **Why does `Link` connect `email_parser.py` to `chart.tsx`?**
-  _High betweenness centrality (0.204) - this node is a cross-community bridge._
+  _High betweenness centrality (0.192) - this node is a cross-community bridge._
 - **Are the 22 inferred relationships involving `Settings` (e.g. with `delete_analysis()` and `forwarding_info()`) actually correct?**
   _`Settings` has 22 INFERRED edges - model-reasoned connections that need verification._
 - **Should `templates.py` be split into smaller, more focused modules?**

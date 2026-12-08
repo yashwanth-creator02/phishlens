@@ -4,13 +4,22 @@
   const PANEL_STYLES = `
     :host {
       all: initial;
-      display: block;
+      display: flex;
+      flex: 1 1 100%;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      align-self: stretch;
       box-sizing: border-box;
       font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       width: 100%;
+      flex: 1 1 auto;
+      min-width: 0;
       background: #ffffff;
       color: #111827;
       border: 1px solid #e5e7eb;
@@ -22,26 +31,28 @@
       box-sizing: border-box;
     }
     .card-floating {
-      width: 344px;
+      width: 360px;
+      flex: 0 0 auto;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
     }
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
     .brand-icon {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
-      color: #171a1d;
     }
     .title {
       font-weight: 600;
@@ -52,29 +63,20 @@
       font-size: 12px;
       color: #6b7280;
     }
-    .close-btn {
-      background: transparent;
-      border: 0;
-      color: #6b7280;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      padding: 0;
-    }
-    .close-btn:hover {
-      background: #f3f4f6;
-      color: #111827;
-    }
     .inline-body {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      width: 100%;
       flex-wrap: wrap;
+    }
+    .text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1 1 240px;
+      min-width: 0;
     }
     .muted {
       color: #4b5563;
@@ -84,20 +86,21 @@
     .privacy {
       color: #6b7280;
       font-size: 11.5px;
-      margin: 6px 0 0;
+      margin: 0;
     }
     .row {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
     .btn {
       appearance: none;
       border-radius: 8px;
       font-size: 12.5px;
       font-weight: 600;
-      padding: 6px 12px;
+      padding: 7px 13px;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -113,11 +116,11 @@
       flex-shrink: 0;
     }
     .btn-primary {
-      background: #111827;
+      background: #0f172a;
       color: #ffffff;
     }
     .btn-primary:hover {
-      background: #1f2937;
+      background: #1e293b;
     }
     .btn-secondary {
       background: #f9fafb;
@@ -132,8 +135,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      width: 100%;
       flex-wrap: wrap;
-      margin-bottom: 6px;
     }
     .score-left {
       display: flex;
@@ -161,7 +164,7 @@
     .badge-MEDIUM { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
     .badge-HIGH { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
     .reasons {
-      margin: 8px 0 2px;
+      margin: 2px 0 0;
       padding-left: 18px;
       color: #1f2937;
     }
@@ -175,12 +178,13 @@
       border-radius: 8px;
       padding: 8px 10px;
       font-size: 12.5px;
+      flex: 1 1 240px;
     }
     .spinner {
       width: 14px;
       height: 14px;
       border: 2px solid #d1d5db;
-      border-top-color: #111827;
+      border-top-color: #0f172a;
       border-radius: 50%;
       display: inline-block;
       animation: phishlens-spin 0.8s linear infinite;
@@ -190,6 +194,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      width: 100%;
     }
     @keyframes phishlens-spin {
       to { transform: rotate(360deg); }
@@ -215,31 +220,61 @@
 
   function createLogoSvg(doc) {
     const svg = svgEl(doc, "svg", {
-      viewBox: "0 0 24 24",
+      viewBox: "0 0 128 128",
       fill: "none",
       class: "brand-icon",
       "aria-hidden": "true",
     });
+    const defs = svgEl(doc, "defs", {});
+    const bgGrad = svgEl(doc, "linearGradient", {
+      id: "pl-badge-bg",
+      x1: "12",
+      y1: "8",
+      x2: "116",
+      y2: "120",
+      gradientUnits: "userSpaceOnUse",
+    });
+    bgGrad.appendChild(svgEl(doc, "stop", { offset: "0%", "stop-color": "#0f172a" }));
+    bgGrad.appendChild(svgEl(doc, "stop", { offset: "100%", "stop-color": "#1e293b" }));
+    defs.appendChild(bgGrad);
+
+    const accentGrad = svgEl(doc, "linearGradient", {
+      id: "pl-badge-accent",
+      x1: "28",
+      y1: "24",
+      x2: "100",
+      y2: "104",
+      gradientUnits: "userSpaceOnUse",
+    });
+    accentGrad.appendChild(svgEl(doc, "stop", { offset: "0%", "stop-color": "#38bdf8" }));
+    accentGrad.appendChild(svgEl(doc, "stop", { offset: "100%", "stop-color": "#10b981" }));
+    defs.appendChild(accentGrad);
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl(doc, "rect", {
+      x: "4",
+      y: "4",
+      width: "120",
+      height: "120",
+      rx: "28",
+      fill: "url(#pl-badge-bg)",
+      stroke: "#334155",
+      "stroke-width": "2",
+    }));
     svg.appendChild(svgEl(doc, "path", {
-      d: "M12 2.2L3.8 5.8V12c0 5.4 3.5 10.1 8.2 11.4 4.7-1.3 8.2-6 8.2-11.4V5.8L12 2.2z",
-      stroke: "currentColor",
-      "stroke-width": "1.8",
-      "stroke-linecap": "round",
+      d: "M64 22L28 37.5V65c0 22.8 15.2 42.4 36 48.2C84.8 107.4 100 87.8 100 65V37.5L64 22Z",
+      stroke: "url(#pl-badge-accent)",
+      "stroke-width": "7",
       "stroke-linejoin": "round",
     }));
-    svg.appendChild(svgEl(doc, "circle", {
-      cx: "12",
-      cy: "12",
-      r: "4.2",
-      stroke: "#c46231",
-      "stroke-width": "1.8",
+    svg.appendChild(svgEl(doc, "path", {
+      d: "M40 64c6.5-11.5 15.2-17.2 24-17.2s17.5 5.7 24 17.2c-6.5 11.5-15.2 17.2-24 17.2S46.5 75.5 40 64Z",
+      stroke: "#f8fafc",
+      "stroke-width": "5.5",
+      "stroke-linejoin": "round",
     }));
-    svg.appendChild(svgEl(doc, "circle", {
-      cx: "12",
-      cy: "12",
-      r: "1.4",
-      fill: "#c46231",
-    }));
+    svg.appendChild(svgEl(doc, "circle", { cx: "64", cy: "64", r: "8.5", fill: "url(#pl-badge-accent)" }));
+    svg.appendChild(svgEl(doc, "circle", { cx: "66.8", cy: "61.2", r: "2.6", fill: "#ffffff" }));
     return svg;
   }
 
@@ -265,13 +300,6 @@
         "stroke-width": "2",
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
-      }));
-    } else if (kind === "close") {
-      svg.appendChild(svgEl(doc, "path", {
-        d: "M18 6L6 18M6 6l12 12",
-        stroke: "currentColor",
-        "stroke-width": "2",
-        "stroke-linecap": "round",
       }));
     } else {
       svg.appendChild(svgEl(doc, "path", {
@@ -301,13 +329,6 @@
     brand.appendChild(el(doc, "span", "title", "PhishLens"));
     brand.appendChild(el(doc, "span", "subtitle", "Phishing triage"));
     header.appendChild(brand);
-
-    const closeBtn = el(doc, "button", "close-btn");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", "Minimize PhishLens panel");
-    closeBtn.appendChild(createActionIconSvg(doc, "close"));
-    closeBtn.addEventListener("click", () => handlers.onDismiss?.());
-    header.appendChild(closeBtn);
     card.appendChild(header);
 
     const dashboardBase = state.dashboardBaseUrl || "https://phishlens-gules.vercel.app";
@@ -317,7 +338,10 @@
         ? "Your PhishLens session expired. Sign in on the dashboard to continue."
         : "Sign in to PhishLens on the dashboard to analyze this email.";
       const body = el(doc, "div", "inline-body");
-      body.appendChild(el(doc, "p", "muted", msg));
+      const textCol = el(doc, "div", "text-col");
+      textCol.appendChild(el(doc, "p", "muted", msg));
+      body.appendChild(textCol);
+
       const row = el(doc, "div", "row");
       const signInLink = el(doc, "a", "btn btn-primary", "Sign in to PhishLens");
       signInLink.href = `${dashboardBase}/login`;
@@ -333,10 +357,10 @@
       card.appendChild(body);
     } else if (state.kind === "ready") {
       const body = el(doc, "div", "inline-body");
-      const textWrap = el(doc, "div");
-      textWrap.appendChild(el(doc, "p", "muted", "Inspect headers, links, and content with PhishLens."));
-      textWrap.appendChild(el(doc, "p", "privacy", "Email content is sent to PhishLens only when you click Analyze."));
-      body.appendChild(textWrap);
+      const textCol = el(doc, "div", "text-col");
+      textCol.appendChild(el(doc, "p", "muted", "Inspect headers, links, and content with PhishLens."));
+      textCol.appendChild(el(doc, "p", "privacy", "Email content is sent to PhishLens only when you click Analyze."));
+      body.appendChild(textCol);
 
       const analyzeBtn = el(doc, "button", "btn btn-primary");
       analyzeBtn.type = "button";
@@ -419,11 +443,17 @@
         (position === "afterend" && anchor.node.nextElementSibling === host) ||
         (position === "beforebegin" && anchor.node.previousElementSibling === host);
       host.style.position = "static";
+      host.style.display = "flex";
+      host.style.flex = "1 1 100%";
+      host.style.width = "100%";
+      host.style.maxWidth = "100%";
+      host.style.minWidth = "0";
+      host.style.alignSelf = "stretch";
+      host.style.boxSizing = "border-box";
       host.style.right = "";
       host.style.bottom = "";
       host.style.zIndex = "";
       host.style.margin = "8px 0 12px";
-      host.style.width = "100%";
       if (!alreadyPlaced) {
         anchor.node.insertAdjacentElement(position, host);
       }
@@ -431,11 +461,14 @@
     }
 
     host.style.position = "fixed";
+    host.style.display = "block";
+    host.style.flex = "";
     host.style.right = "20px";
     host.style.bottom = "20px";
     host.style.zIndex = "2147483640";
     host.style.margin = "0";
     host.style.width = "auto";
+    host.style.maxWidth = "";
     if (!document.body.contains(host)) {
       document.body.appendChild(host);
     }

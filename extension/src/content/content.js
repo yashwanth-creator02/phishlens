@@ -26,10 +26,6 @@
       {
         onAnalyze: () => void runAnalysis(),
         onRefreshAuth: () => void refreshState(),
-        onDismiss: () => {
-          disconnectPort();
-          panel.unmount();
-        },
       },
       currentAnchor,
     );

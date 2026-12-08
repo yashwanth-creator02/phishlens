@@ -90,6 +90,8 @@ test("renderPanelContent renders result safely via textContent without HTML inje
 
   const imgs = root.findAll((n) => n.tagName === "img");
   assert.equal(imgs.length, 0);
+  const closeBtns = root.findAll((n) => n.tagName === "button" && /minimize|close/i.test(n.attributes["aria-label"] || ""));
+  assert.equal(closeBtns.length, 0);
   const svgs = root.findAll((n) => n.tagName === "svg");
   assert.ok(svgs.length >= 2);
   const text = root.textContent;
