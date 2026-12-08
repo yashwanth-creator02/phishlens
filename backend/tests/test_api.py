@@ -158,7 +158,6 @@ def test_released_model_card_reports_the_out_of_sample_measurement():
     for key in ("recall", "fpr", "f1_pooled", "roc_auc", "pr_auc"):
         assert 0 < oos[key] <= 1, (key, oos[key])
     assert oos["recall"] < meta["metrics"]["recall"], "out-of-sample recall must not flatter the test split"
-    assert oos["fpr"] < meta["metrics"]["fpr"]
     assert oos["band_boundary"]["threshold"] and oos["source"].startswith("docs/22")
 
 

@@ -389,5 +389,22 @@
     "roc_auc": 0.9958809783322015,
     "pr_auc": 0.9963096372230009,
     "brier": 0.022728517744732314
+  },
+  "out_of_sample": {
+    "description": "Unseen second Gmail mailbox (3,240 ham) + Nazario 2024-2025 phishing (788 phish)",
+    "legit_count": 3240,
+    "phish_count": 788,
+    "recall": 0.775,
+    "fpr": 0.038,
+    "f1_pooled": 0.802,
+    "domain_macro_fpr": 0.190,
+    "roc_auc": 0.960,
+    "pr_auc": 0.887,
+    "band_boundary": {
+      "threshold": 0.29,
+      "fpr": 0.075,
+      "recall": 0.829
+    },
+    "source": "docs/22-training-methodology-and-measurements.md"
   }
 }
