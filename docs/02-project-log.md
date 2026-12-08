@@ -460,3 +460,9 @@ the synthetic demo.
   `phishing@pot`, which is a class shortcut that must be masked before training. The Tóth dataset is *PhishFuzzer*,
   LLM-paraphrased derivatives of corpora already in the project, in a coarser JSON schema - skipped. The URL feeds
   have nothing to feed, because the feature contract has no URL-reputation or domain-popularity feature.
+
+## 2026-12-08 - Post-login redirect fix and PhishLens Gmail Chrome extension
+
+- **Fixed post-login redirect (`fix/login-redirect`).** `RequireAuth` and `Login.tsx` now preserve the requested in-app route (`state.from` / `?next=`, plus `sessionStorage` across Google OAuth while keeping `redirectTo: window.location.origin`), validated by `safeRedirectPath()` to block external, protocol-relative, backslash, control-character, and `/login` redirect loops. Frontend Vitest suite expanded to 59 tests across 14 files; production build passes.
+- **Built PhishLens for Gmail (`extension/`, `feat/gmail-extension`).** Added a Manifest V3 Chrome extension requiring zero backend changes: `dashboard-bridge.js` syncs Supabase sessions from `localStorage`, `auth-manager.js` serializes token refreshes behind a single-flight mutex, `gmail-detector.js` isolates open-message + AI-overview/subject-header anchoring and `view=om` source fetching, `background.js` streams progress over a `chrome.runtime.connect` port across Render cold starts (measured at `37.83s` on `/api/health`), and `panel.js` renders a full-width inline Shadow DOM card using `textContent` only with custom SVG/PNG assets (`extension/assets/`).
+- **Verified.** 15 extension unit tests pass (`cd extension; npm test`), 59 frontend tests pass (`cd frontend; npm test`), and the extension was verified live in Chrome against `mail.google.com` and `https://phishlens-gules.vercel.app`.

@@ -120,6 +120,15 @@ PhishLens supports automatic email forwarding via Cloudflare Email Routing:
 
 Detailed setup instructions are in [docs/23-cloudflare-email-forwarding.md](docs/23-cloudflare-email-forwarding.md).
 
+## Gmail Chrome extension (`extension/`)
+
+An unpacked Manifest V3 Chrome extension lets signed-in users analyze opened Gmail messages without leaving Gmail:
+1. Download the `phishlens-gmail-extension-v0.1.0.zip` asset from [GitHub Releases](https://github.com/yashwanth-creator02/phishlens/releases) (or use the `extension/` folder from a local checkout).
+2. Load `extension/` via `chrome://extensions` -> **Developer mode** -> **Load unpacked**.
+3. Sign in once on the PhishLens dashboard (`https://phishlens-gules.vercel.app`), open an email on `mail.google.com`, and click **Analyze** in the inline PhishLens panel below Gmail's AI overview / subject header.
+
+See [extension/README.md](extension/README.md) for usage and privacy details, and [docs/superpowers/specs/2026-12-08-gmail-extension-design.md](docs/superpowers/specs/2026-12-08-gmail-extension-design.md) for architecture notes.
+
 ## Important honesty notes
 
 * The bundled demo model is trained on **generated** emails. Its metrics prove the plumbing works, **not** that phishing is detected.

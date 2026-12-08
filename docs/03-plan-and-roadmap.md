@@ -13,7 +13,7 @@ Every increment ends in something demonstrable. Targets below are planned, not a
 | **2 - Real data and honest evaluation** | assemble real corpora, re-train, E1-E8 experiments, error analysis, threshold selection, behavioural benchmark | TODO |
 | **3 - Real ingestion and accounts** | pick provider + adapter, aliases for real users, Supabase Auth + Postgres + RLS live, retention job, domain-age provider | TODO |
 | **4 - Evaluation with users** | user study (14-user-study.md), analysis, tune explanation wording | TODO |
-| **5 - Stretch** | async queue (Redis+Celery), Gmail API path, browser add-on ([spec](superpowers/specs/2026-12-08-gmail-extension-design.md), [plan](superpowers/plans/2026-12-08-gmail-extension.md)), counterfactual / LLM-worded explanations, multilingual | partly planned |
+| **5 - Stretch** | async queue (Redis+Celery), Gmail API path, browser add-on (Gmail extension in `extension/` done: [spec](superpowers/specs/2026-12-08-gmail-extension-design.md), [plan](superpowers/plans/2026-12-08-gmail-extension.md)), counterfactual / LLM-worded explanations, multilingual | browser add-on done; rest TODO |
 | **6 - Submission** | final report (Word), slides, demo script, poster | partly drafted |
 
 ## Indicative 16-week plan (matches report Fig. 8)

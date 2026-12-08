@@ -35,22 +35,9 @@ agent can report the false-positive rate at the shipped thresholds on mail the m
 
 ---
 
-## 2. Live Chrome verification of the Gmail extension (`extension/`)
-
-**Why:** All 14 unit tests in `extension/tests/` pass, and the Render cold start on `/api/health` was measured at `37.83s`, confirming the `5s` waking notice and `90s` timeout. However, Gmail's undocumented `view=om` source fetch and open-message DOM selectors (`[data-legacy-message-id]` / `[data-message-id]` and `ik` extraction) require a signed-in Google account in desktop Chrome and could not be executed in headless automation.
-
-**Steps:**
-
-1. Open `chrome://extensions`, enable **Developer mode**, and **Load unpacked** pointing to `extension/`.
-2. Sign in on `https://phishlens-gules.vercel.app` (confirming the dashboard bridge syncs the session).
-3. Open `https://mail.google.com` with a prepared demo account containing plain-text, HTML, attachment-heavy, and thread emails.
-4. Click **Analyze** on each sample, confirm the score/band/reasons match uploading the raw `.eml` on the dashboard, verify cold-start waking messaging, **Re-analyze**, and **Open in dashboard** (signed in and signed out).
-
-**Done when:** All checklist items in `docs/superpowers/specs/2026-12-08-gmail-extension-design.md` pass on live Gmail, and any Gmail DOM/`view=om` selector adjustments are committed to `feat/gmail-extension`.
-
----
-
 ## Already handled - do not redo
+
+- **Gmail Chrome extension (`extension/`)**: Verified live in desktop Chrome against `mail.google.com` and `https://phishlens-gules.vercel.app` (inline full-width Shadow DOM panel below AI overview / subject header, `view=om` source fetch, dashboard session bridge, and `/analyses/:id` deep link).
 
 - **Inbound Email Forwarding via Cloudflare & Worker**: Domain `phislens.dpdns.org` delegated to Cloudflare DNS, Email Routing catch-all configured to Worker `phishlens-inbound`, forwarding raw emails with `X-Recipient` and `X-Webhook-Secret` to Render API `/api/webhooks/inbound`. `GET /api/forwarding` returns `alias_domain: "phislens.dpdns.org"` and `inbound_configured: true`. Documented in `docs/23-cloudflare-email-forwarding.md`.
 - **Docker Desktop & WSL2 Engine**: Windows host restarted and verified. Docker engine is running; local `docker build -f backend/Dockerfile -t phishlens-api backend` builds cleanly, and the containerized model loads and serves the 65-feature release model. Line endings in `entrypoint.sh` enforced as LF via `.gitattributes`.
