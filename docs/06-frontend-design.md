@@ -28,6 +28,7 @@ Six top-level screens plus analysis detail and login, each with one clear job:
 ## Important UI contracts
 
 - `api/client.ts` wraps `fetch`, attaching `Authorization: Bearer <Supabase access token>` when Supabase is configured. In dev, Vite proxies `/api` to `:8000`; in Docker nginx does.
+- `auth.tsx` and `pages/Login.tsx` preserve the requested in-app route across sign-in (`state.from` or `?next=`, plus `sessionStorage` across the Google OAuth origin redirect so `redirectTo` remains `window.location.origin`), validated strictly by `safeRedirectPath()` to block external, protocol-relative, backslash, control-character, and `/login` redirect loops.
 - Dashboard charts compute strictly from real `/api/analyses` records (`src/lib/analytics.ts`) with honest empty states when zero analyses exist.
 - `LOW` results are titled "Minor signals noticed" and never presented as "safe"; `HIGH` results state that scores above 70 saturate on strong signals (`very likely phishing`).
 - `MEDIUM`/`HIGH` results are titled "Why this message looks suspicious", and the footer reminds the user that evidence-verified reasons do not replace judgement.

@@ -236,7 +236,7 @@ Also upload at least one sample email through the UI or API and confirm a scored
 - Hugging Face hosting is ruled out: Docker Spaces need a paid plan and free ZeroGPU Spaces need a 30-day-old account
   (HTTP 402 on both). The backend target is now Render's free Docker web service via `render.yaml` (512 MB, 0.1 CPU,
   sleeps after 15 idle minutes). Peak RSS for one demo analysis measured ~257 MB locally.
-- The frontend has Vitest coverage (51 tests across 13 files) for the API client, case helpers, analytics helpers, theme provider, refresh context, UI delta primitive, shell, dashboard, history, model card, login, profile, and feature table, and a Playwright
+- The frontend has Vitest coverage (59 tests across 14 files) for the API client, auth redirect helpers, case helpers, analytics helpers, theme provider, refresh context, UI delta primitive, shell, dashboard, history, model card, login, profile, and feature table, and a Playwright
   smoke suite whose signed-in journey needs seeded credentials; there is no linter.
 - `requirements.lock.txt` exists but is not used by install, CI, or Docker targets.
 - The report references `docs/original/synopsis_mini_project_phishlens.docx`, which is not present in the repository.

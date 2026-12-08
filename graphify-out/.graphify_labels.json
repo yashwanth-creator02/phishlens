@@ -1,6 +1,5 @@
 {
   "1": "Data Repository and Profiles",
-  "5": "Document Formatting Utilities",
   "8": "Frontend Auth and API",
   "10": "GitHub Actions CI",
   "11": "App Lifecycle and Dependencies",
@@ -19,7 +18,6 @@
   "36": "Demo Script and Flow",
   "38": "Deployment Architecture Diagram",
   "39": "Project Schedule Gantt Chart",
-  "40": "SHAP Explainability Diagram",
   "41": "Slide Deck Documentation",
   "42": "Report Chapter One Scripts",
   "46": "Risks and Limitations",
