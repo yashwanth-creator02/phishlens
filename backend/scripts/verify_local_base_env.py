@@ -30,7 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"python={sys.version.split()[0]} torch={torch.__version__} cuda={torch.cuda.is_available()}")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForSequenceClassification.from_pretrained(args.model, num_labels=2)
+    dtype = torch.float32 if not torch.cuda.is_available() else None
+    model = AutoModelForSequenceClassification.from_pretrained(args.model, num_labels=2, dtype=dtype)
     model.eval()
     n_params = sum(p.numel() for p in model.parameters())
 

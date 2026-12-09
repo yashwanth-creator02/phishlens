@@ -46,7 +46,8 @@ def _load_hf_text_classifier(model_dir_str: str, num_threads: int):
 
     torch.set_num_threads(max(1, int(num_threads)))
     tokenizer = AutoTokenizer.from_pretrained(model_dir_str)
-    model = AutoModelForSequenceClassification.from_pretrained(model_dir_str)
+    dtype = torch.float32 if not torch.cuda.is_available() else None
+    model = AutoModelForSequenceClassification.from_pretrained(model_dir_str, dtype=dtype)
     model.eval()
     return torch, tokenizer, model
 

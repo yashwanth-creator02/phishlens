@@ -78,7 +78,8 @@ def fit_and_predict_deberta(
         return np.full(len(eval_texts), 0.5, dtype=float)
 
     tokenizer = AutoTokenizer.from_pretrained(base_model)
-    model = AutoModelForSequenceClassification.from_pretrained(base_model, num_labels=2)
+    dtype = torch.float32 if not torch.cuda.is_available() else None
+    model = AutoModelForSequenceClassification.from_pretrained(base_model, num_labels=2, dtype=dtype)
 
     train_ds = Dataset.from_dict({
         "text": [t for t, _ in non_empty],
