@@ -64,8 +64,7 @@ in [18-open-manual-actions.md](18-open-manual-actions.md) rather than here.
 **System**
 - [ ] Choose inbound provider (Postmark / Mailgun / SendGrid / Cloudflare Email Routing); write adapter in
       `backend/app/ingestion/`
-- [ ] Domain-age provider (RDAP/WHOIS) with caching and timeouts, behind `DomainAgeProvider` - the seam exists and
-      `NullDomainAge` is the default, so the feature is off
+- [x] Domain-age provider (RDAP/WHOIS) with caching and timeouts, behind `DomainAgeProvider` - `CachedRdapDomainAge` in `backend/app/features/domain_age.py`, enabled via `PHISHLENS_DOMAIN_AGE_ENABLED=true` (`NullDomainAge` remains default for deterministic offline runs)
 - [x] Supabase: apply `supabase/migrations/0001_init.sql`, connect backend with Postgres URL, test RLS
 - [ ] Encrypt raw emails at rest (Supabase Storage or app-level); `scripts/purge_old.py` runs but is not scheduled
 - [ ] Rate limiting on webhook and upload; the 10 MB request size limit is in place
@@ -86,4 +85,4 @@ Tests pass in CI; docs updated; no number is reported unless it came from real d
 2. Corpora: Nazario, Kaggle CEAS 2008, 419 scams, SpamAssassin ham.
 3. Sender history: baseline uploads with trusted sender profiles (ADR-007).
 4. Hosting: Render free tier Docker web service for FastAPI backend; Vercel Hobby for React frontend; Supabase for PostgreSQL and Auth.
-5. Models: released `xgboost-corpus-20261112-s7` served in production.
+5. Models: released `hist_gradient_boosting-corpus-20261209-s7` served in production (`backend/release/model/`), with `BAND_LOW_MAX=17` and `BAND_HIGH_MIN=76`.

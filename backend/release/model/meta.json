@@ -1,7 +1,7 @@
 {
-  "version_tag": "hist_gradient_boosting-corpus-20261208-s7",
+  "version_tag": "hist_gradient_boosting-corpus-20261209-s7",
   "algorithm": "hist_gradient_boosting",
-  "trained_at": "2026-12-08T03:37:48",
+  "trained_at": "2026-12-09T08:39:43",
   "feature_names": [
     "spf_pass",
     "spf_fail",
@@ -70,33 +70,33 @@
     "insufficient_history"
   ],
   "data_source": "corpus: phish=.tmp/nazario-train-pre2024+ceas08/phishing+nigerian-fraud/phishing legit=spamassassin/easy_ham+spamassassin/hard_ham+ceas08/legitimate+spamassassin-kaggle/legitimate",
-  "n_samples": 51617,
+  "n_samples": 62053,
   "split": {
-    "fit": 38837,
-    "validation": 4400,
-    "test": 8380,
+    "fit": 47333,
+    "validation": 5092,
+    "test": 9628,
     "mode": "grouped"
   },
   "operating_points": {
     "fpr_0.01": {
-      "threshold": 0.8130056419638111,
-      "calibrated_threshold": 0.8813151451617675,
-      "score_threshold": 88,
-      "fpr": 0.009507829977628635,
-      "recall": 0.9349157733537519,
-      "precision": 0.9930866205774705
+      "threshold": 0.7378619586735851,
+      "calibrated_threshold": 0.7539429111625597,
+      "score_threshold": 75,
+      "fpr": 0.00955076052352317,
+      "recall": 0.941280353200883,
+      "precision": 0.9874942102825383
     },
     "fpr_0.05": {
-      "threshold": 0.36305460206430107,
-      "calibrated_threshold": 0.3352112455866753,
-      "score_threshold": 34,
-      "fpr": 0.049776286353467564,
-      "recall": 0.9854517611026034,
-      "precision": 0.9665790461885092
+      "threshold": 0.26147663493612167,
+      "calibrated_threshold": 0.17695139617621405,
+      "score_threshold": 18,
+      "fpr": 0.048461266360099044,
+      "recall": 0.9863134657836644,
+      "precision": 0.9422184732180514
     },
     "recommended_bands": {
-      "low_max": 33,
-      "high_min": 89
+      "low_max": 17,
+      "high_min": 76
     }
   },
   "ensemble": {
@@ -110,41 +110,41 @@
     "aggregation": "mean of calibrated probabilities",
     "operating_points": {
       "fpr_0.01": {
-        "threshold": 0.8582488518620398,
-        "calibrated_threshold": 0.8582488518620398,
-        "score_threshold": 86,
-        "fpr": 0.009507829977628635,
-        "recall": 0.9019908116385911,
-        "precision": 0.9928360724820902
+        "threshold": 0.748748840295925,
+        "calibrated_threshold": 0.748748840295925,
+        "score_threshold": 75,
+        "fpr": 0.009904492394764769,
+        "recall": 0.928476821192053,
+        "precision": 0.9868606288127639
       },
       "fpr_0.05": {
-        "threshold": 0.46405859891133233,
-        "calibrated_threshold": 0.46405859891133233,
-        "score_threshold": 46,
-        "fpr": 0.04809843400447427,
-        "recall": 0.9808575803981623,
-        "precision": 0.9675226586102719
+        "threshold": 0.2701695609005316,
+        "calibrated_threshold": 0.2701695609005316,
+        "score_threshold": 27,
+        "fpr": 0.048461266360099044,
+        "recall": 0.9876379690949227,
+        "precision": 0.9422914911541702
       },
       "recommended_bands": {
-        "low_max": 46,
-        "high_min": 86
+        "low_max": 27,
+        "high_min": 75
       }
     },
     "test": {
-      "accuracy": 0.9657517899761336,
-      "precision": 0.9628202221718432,
-      "recall": 0.9718535469107551,
-      "f1_phish": 0.9673157954674866,
-      "f1_macro": 0.965673187870352,
-      "fpr": 0.040897755610972565,
-      "roc_auc": 0.9945105200385763,
-      "pr_auc": 0.995069296940812,
-      "brier": 0.026473251630001426
+      "accuracy": 0.9697756543415039,
+      "precision": 0.9688323090430202,
+      "recall": 0.9673460442691212,
+      "f1_phish": 0.9680886062068209,
+      "f1_macro": 0.9696909441214632,
+      "fpr": 0.028035538005923,
+      "roc_auc": 0.9945196772442577,
+      "pr_auc": 0.9942666191910934,
+      "brier": 0.02490949466964701
     },
     "paired_vs_selected": {
-      "a_right_only": 36,
-      "b_right_only": 87,
-      "p_value": 4.848718134555307e-06
+      "a_right_only": 38,
+      "b_right_only": 85,
+      "p_value": 2.7204226739453194e-05
     }
   },
   "seed_sweep": null,
@@ -160,9 +160,9 @@
     "n_phish": 27095,
     "n_legit": 23933,
     "legit_until": "2026-01-01",
-    "legit_mailbox_min_date": "2020-10-21T11:55:56+00:00",
-    "legit_mailbox_max_date": "2025-12-28T09:58:05+00:00",
-    "n_legit_mailbox": 1863,
+    "legit_mailbox_min_date": "1970-01-01T00:00:00+00:00",
+    "legit_mailbox_max_date": "2025-12-31T15:11:40+00:00",
+    "n_legit_mailbox": 12299,
     "contains_personal_data": true,
     "source_counts": {
       ".tmp/nazario-train-pre2024": 3516,
@@ -172,7 +172,7 @@
       "spamassassin/hard_ham": 240,
       "ceas08/legitimate": 17211,
       "spamassassin-kaggle/legitimate": 4010,
-      "personal mailbox": 1863
+      "personal mailbox": 12299
     },
     "loader_drops": {
       "phish": {
@@ -188,11 +188,11 @@
         "loaded": 4010
       },
       "mailbox": {
-        "parsed": 2410,
+        "parsed": 16082,
         "failed": 0,
-        "label_filtered": 8,
-        "duplicate": 194,
-        "loaded": 2216
+        "label_filtered": 341,
+        "duplicate": 1088,
+        "loaded": 14994
       }
     },
     "phish_sources": [
@@ -244,10 +244,14 @@
       ".tmp/nazario-train-pre2024/phishing1.mbox",
       ".tmp/nazario-train-pre2024/phishing2.mbox"
     ],
+    "legit_mailbox_ids": [
+      "9f0a967eda5e95a2",
+      "ff2e2862bfa9b6d5"
+    ],
     "legit_mailbox_id": "9f0a967eda5e95a2",
     "legit_mailbox_scope": "directory",
     "n_dropped_taint": 1274,
-    "n_samples_after_filter": 51617,
+    "n_samples_after_filter": 62053,
     "split_mode": "grouped",
     "calibration_method": "sigmoid",
     "seeds": [
@@ -255,7 +259,7 @@
     ],
     "background_rows": 100,
     "background_rows_personal": 0,
-    "fit_rows_personal": 850
+    "fit_rows_personal": 9184
   },
   "candidates": [
     {
@@ -267,15 +271,15 @@
         "max_iter": 2000
       },
       "test": {
-        "accuracy": 0.893436754176611,
-        "precision": 0.8760545100584036,
-        "recall": 0.9267734553775744,
-        "f1_phish": 0.9007005448682308,
-        "f1_macro": 0.8928634692926194,
-        "fpr": 0.1428927680798005,
-        "roc_auc": 0.9461441932925123,
-        "pr_auc": 0.9399787607412583,
-        "brier": 0.08379512731296943
+        "accuracy": 0.9107810552555048,
+        "precision": 0.8922066920796273,
+        "recall": 0.9232960771422309,
+        "f1_phish": 0.9074851911685514,
+        "f1_macro": 0.9106676783242216,
+        "fpr": 0.10049358341559723,
+        "roc_auc": 0.9596769067647645,
+        "pr_auc": 0.9496332668645764,
+        "brier": 0.07307402690591652
       }
     },
     {
@@ -291,15 +295,15 @@
         "random_state": 7
       },
       "test": {
-        "accuracy": 0.9647971360381862,
-        "precision": 0.9655014850354123,
-        "recall": 0.9670480549199084,
-        "f1_phish": 0.9662741511375329,
-        "f1_macro": 0.9647294878987303,
-        "fpr": 0.037655860349127185,
-        "roc_auc": 0.9945909539652013,
-        "pr_auc": 0.9951131689710278,
-        "brier": 0.02621318723187232
+        "accuracy": 0.9651017864561695,
+        "precision": 0.969562319484559,
+        "recall": 0.9563883410037256,
+        "f1_phish": 0.9629302736098853,
+        "f1_macro": 0.9649816203214261,
+        "fpr": 0.02704837117472853,
+        "roc_auc": 0.9941692470813891,
+        "pr_auc": 0.9940748027612892,
+        "brier": 0.026662493900112612
       }
     },
     {
@@ -314,15 +318,15 @@
         "random_state": 7
       },
       "test": {
-        "accuracy": 0.9616945107398568,
-        "precision": 0.962954493482735,
-        "recall": 0.9636155606407323,
-        "f1_phish": 0.9632849136452019,
-        "f1_macro": 0.96162249923248,
-        "fpr": 0.04039900249376559,
-        "roc_auc": 0.9947316491380246,
-        "pr_auc": 0.9951331102370897,
-        "brier": 0.026950712323249963
+        "accuracy": 0.9640631491483174,
+        "precision": 0.9594682937459141,
+        "recall": 0.9649353495507341,
+        "f1_phish": 0.9621940559440559,
+        "f1_macro": 0.9639750960638728,
+        "fpr": 0.036722606120434355,
+        "roc_auc": 0.9941144261138187,
+        "pr_auc": 0.9938122280729064,
+        "brier": 0.027142900932578408
       }
     },
     {
@@ -337,15 +341,15 @@
         "random_state": 7
       },
       "test": {
-        "accuracy": 0.9718377088305489,
-        "precision": 0.975609756097561,
-        "recall": 0.9702517162471396,
-        "f1_phish": 0.9729233593391464,
-        "f1_macro": 0.9717923609226811,
-        "fpr": 0.026433915211970076,
-        "roc_auc": 0.9958809783322015,
-        "pr_auc": 0.9963096372230009,
-        "brier": 0.022728517744732314
+        "accuracy": 0.9746572496884088,
+        "precision": 0.9780827983174674,
+        "recall": 0.9682226605303529,
+        "f1_phish": 0.9731277533039647,
+        "f1_macro": 0.9745748829412906,
+        "fpr": 0.019545903257650543,
+        "roc_auc": 0.9955517998649596,
+        "pr_auc": 0.9955413752900729,
+        "brier": 0.020991216677838882
       }
     },
     {
@@ -360,50 +364,51 @@
         "n_estimators": 300,
         "n_jobs": 2,
         "random_state": 7,
-        "scale_pos_weight": 0.9309401879381495,
+        "scale_pos_weight": 1.335471456061578,
         "subsample": 0.9,
         "verbosity": 0
       },
       "test": {
-        "accuracy": 0.9665871121718377,
-        "precision": 0.9692519504359798,
-        "recall": 0.9665903890160183,
-        "f1_phish": 0.9679193400549955,
-        "f1_macro": 0.9665293911430356,
-        "fpr": 0.03341645885286783,
-        "roc_auc": 0.9955164719779499,
-        "pr_auc": 0.9959701184815457,
-        "brier": 0.025081518031599387
+        "accuracy": 0.972268383880349,
+        "precision": 0.976063829787234,
+        "recall": 0.965154503616042,
+        "f1_phish": 0.9705785123966942,
+        "f1_macro": 0.9721765953595297,
+        "fpr": 0.021322803553800593,
+        "roc_auc": 0.9953322563847281,
+        "pr_auc": 0.9952509246707778,
+        "brier": 0.021961405525818656
       }
     }
   ],
   "reason_min_contribution": 0.1,
   "fpr_ceiling": 0.03,
   "metrics": {
-    "accuracy": 0.9718377088305489,
-    "precision": 0.975609756097561,
-    "recall": 0.9702517162471396,
-    "f1_phish": 0.9729233593391464,
-    "f1_macro": 0.9717923609226811,
-    "fpr": 0.026433915211970076,
-    "roc_auc": 0.9958809783322015,
-    "pr_auc": 0.9963096372230009,
-    "brier": 0.022728517744732314
+    "accuracy": 0.9746572496884088,
+    "precision": 0.9780827983174674,
+    "recall": 0.9682226605303529,
+    "f1_phish": 0.9731277533039647,
+    "f1_macro": 0.9745748829412906,
+    "fpr": 0.019545903257650543,
+    "roc_auc": 0.9955517998649596,
+    "pr_auc": 0.9955413752900729,
+    "brier": 0.020991216677838882
   },
   "out_of_sample": {
-    "description": "Unseen second Gmail mailbox (3,240 ham) + Nazario 2024-2025 phishing (788 phish)",
+    "description": "Unseen second Gmail mailbox (3,240 ham) + Nazario 2024-2025 phishing (787 phish)",
     "legit_count": 3240,
-    "phish_count": 788,
-    "recall": 0.775,
-    "fpr": 0.038,
-    "f1_pooled": 0.802,
-    "domain_macro_fpr": 0.190,
-    "roc_auc": 0.960,
-    "pr_auc": 0.887,
+    "phish_count": 787,
+    "recall": 0.606,
+    "fpr": 0.005,
+    "f1_pooled": 0.746,
+    "domain_macro_fpr": 0.049,
+    "roc_auc": 0.973,
+    "pr_auc": 0.916,
     "band_boundary": {
-      "threshold": 0.29,
-      "fpr": 0.075,
-      "recall": 0.829
+      "threshold": 0.17,
+      "fpr": 0.01,
+      "recall": 0.732,
+      "f1_pooled": 0.825
     },
     "source": "docs/22-training-methodology-and-measurements.md"
   }

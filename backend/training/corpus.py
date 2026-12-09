@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import hashlib
 import mailbox
+import random
 import re
 from datetime import datetime, timezone
+from email.message import EmailMessage
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from app.features.common import NullDomainAge, split_host
+from app.features.behavioral_features import update_profile
+from app.features.common import ExtractionContext, NullDomainAge, ProfileData, split_host
+from app.features.feature_vector import extract_all
 from app.ingestion.email_parser import parse_email
 
 from .synthetic import Sample
@@ -226,15 +230,33 @@ def load_dir(path: str | Path, label: int, limit: int | None = None, stats: dict
     return out
 
 
+def _clone_profile(prof: ProfileData | None) -> ProfileData | None:
+    if prof is None:
+        return None
+    return ProfileData(
+        message_count=prof.message_count,
+        first_seen=prof.first_seen,
+        last_seen=prof.last_seen,
+        urgency_mean=prof.urgency_mean,
+        urgency_m2=prof.urgency_m2,
+        reply_domains=set(prof.reply_domains),
+        return_path_domains=set(prof.return_path_domains),
+        link_domains=set(prof.link_domains),
+        centroid=list(prof.centroid) if prof.centroid is not None else None,
+    )
+
+
 def load_mailbox(path: str | Path, label: int = 0, limit: int | None = None,
-                 stats: dict | None = None) -> list[Sample]:
+                 stats: dict | None = None, replay_history: bool = False,
+                 min_history: int = 3) -> list[Sample]:
     """Load messages from an mbox file or directory of mbox files (such as Google Takeout mailbox export),
     skipping messages labeled as Spam, Trash, Sent, Drafts or Chat via X-Gmail-Labels.
 
-    `stats` collects the drop reasons when given, so a run can report how many messages the
-    label filter and the deduplication removed.
+    When ``replay_history`` is True, messages are sorted chronologically and each sender's
+    ``ProfileData`` is updated strictly after snapshotting that message's prior profile.
     """
     out: list[Sample] = []
+    loaded_records: list[tuple[datetime, bytes, object, str]] = []
     seen_raw: set[str] = set()
     seen_msg_id: set[str] = set()
     seen_body: set[str] = set()
@@ -275,13 +297,86 @@ def load_mailbox(path: str | Path, label: int = 0, limit: int | None = None,
             seen_body.add(body_hash)
 
             group = f"legit-mailbox-{p.from_domain or 'unknown'}"
-            out.append(Sample(raw=raw, label=label, group=group, profile=None, domain_age=NullDomainAge(),
-                              date=p.date, source="personal mailbox"))
+            if replay_history:
+                dt = parse_date(p.date) or datetime.min.replace(tzinfo=timezone.utc)
+                loaded_records.append((dt, raw, p, group))
+            else:
+                out.append(Sample(raw=raw, label=label, group=group, profile=None, domain_age=NullDomainAge(),
+                                  date=p.date, source="personal mailbox"))
             counts["loaded"] += 1
-            if limit and len(out) >= limit:
-                if stats is not None:
-                    stats.update(counts)
-                return out
+            if limit and counts["loaded"] >= limit:
+                break
+        if limit and counts["loaded"] >= limit:
+            break
+
+    if replay_history:
+        loaded_records.sort(key=lambda item: item[0])
+        profiles: dict[str, ProfileData] = {}
+        for dt, raw, p, group in loaded_records:
+            sender_key = (p.from_addr or "unknown").lower()
+            prof = profiles.get(sender_key)
+            snapshot = _clone_profile(prof)
+            ctx = ExtractionContext(profile=snapshot, min_history=min_history, now=dt)
+            fx = extract_all(p, ctx)
+            out.append(Sample(raw=raw, label=label, group=group, profile=snapshot, domain_age=NullDomainAge(),
+                              date=p.date, source="personal mailbox", now=dt))
+            updated = update_profile(prof or ProfileData(), p, fx.urgency, fx.link_domains, dt)
+            profiles[sender_key] = updated
+
     if stats is not None:
         stats.update(counts)
     return out
+
+
+def inject_profile_spoofs(samples: list[Sample], seed: int = 7, max_spoofs: int = 400,
+                          min_history: int = 3) -> list[Sample]:
+    """Build spoofed/compromised phishing samples against replayed sender profiles.
+
+    Without paired phishing examples carrying ``sender_seen_before=1``, replaying history
+    only on legitimate mail would teach the classifier that any known sender is safe.
+    """
+    eligible = [s for s in samples if s.label == 0 and s.profile is not None and s.profile.message_count >= min_history]
+    if not eligible:
+        return []
+    rng = random.Random(seed)
+    target = min(max_spoofs, max(1, len(eligible) // 4), len(eligible))
+    picked = rng.sample(eligible, target)
+    spoofs: list[Sample] = []
+    attack_domains = ["secure-verify-portal.top", "account-update-help.icu", "billing-notice-check.xyz", "mail-auth-check.click"]
+    subjects = [
+        "Urgent: verify your account details immediately",
+        "Action required: confirm pending wire transfer",
+        "Final notice: password expiration today",
+        "Updated shared invoice document - review now",
+    ]
+    bodies = [
+        "Please verify your account immediately within 24 hours at https://{dom}/login or access will be suspended.",
+        "Confirm the updated payment details now at https://{dom}/confirm to avoid late fees.",
+        "Your password expires today. Sign in at https://{dom}/reset to keep your mailbox active.",
+        "Review the urgent invoice update at https://{dom}/doc and confirm your credentials.",
+    ]
+    for i, base in enumerate(picked):
+        parsed = parse_email(base.raw)
+        attack_dom = attack_domains[i % len(attack_domains)]
+        msg = EmailMessage()
+        msg["From"] = f"{parsed.from_name or 'Sender'} <{parsed.from_addr or 'sender@example.com'}>"
+        msg["To"] = "user@example.com"
+        msg["Subject"] = subjects[i % len(subjects)]
+        msg["Date"] = base.date or "Mon, 1 Jan 2024 12:00:00 +0000"
+        msg["Return-Path"] = f"<bounce@{attack_dom}>"
+        msg["Reply-To"] = f"claims@{attack_dom}"
+        msg["Authentication-Results"] = f"mx.example; spf=fail; dkim=none; dmarc=fail"
+        text = bodies[i % len(bodies)].format(dom=attack_dom)
+        msg.set_content(text)
+        msg.add_alternative(f"<html><body><p>{text}</p><p><a href=\"https://{attack_dom}/verify\">Verify now</a></p></body></html>", subtype="html")
+        spoofs.append(Sample(
+            raw=msg.as_bytes(),
+            label=1,
+            group=f"phish-spoof-{i % 20}",
+            profile=_clone_profile(base.profile),
+            domain_age=NullDomainAge(),
+            date=base.date,
+            source="behavioural-spoof-injection",
+            now=base.now,
+        ))
+    return spoofs

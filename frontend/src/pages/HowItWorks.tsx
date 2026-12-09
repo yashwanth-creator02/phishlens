@@ -31,7 +31,7 @@ const STEPS = [
   {
     num: "06",
     title: "Calibrated Three-Tier Triage Bands",
-    body: "Score 0-100 maps to LOW, MEDIUM, or HIGH using calibrated operating thresholds (LOW up to 29, HIGH from 70). The band and guidance text are stored with the analysis for auditability. Sender history baseline updates only when the result is LOW.",
+    body: "Score 0-100 maps to LOW, MEDIUM, or HIGH using calibrated operating thresholds (LOW up to 17, HIGH from 76). The band and guidance text are stored with the analysis for auditability. Sender history baseline updates only when the result is LOW.",
   },
 ] as const;
 

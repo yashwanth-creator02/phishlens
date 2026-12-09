@@ -173,7 +173,7 @@ export default function AnalysisDetailPage() {
           <p className="text-sm font-medium text-foreground">{a.guidance}</p>
           {a.risk_band === "HIGH" && (
             <p className="text-xs text-muted-foreground">
-              HIGH indicates very likely phishing. Scores above 70 saturate on strong signals and should be read as a tier rather than a fine-grained rank.
+              HIGH indicates very likely phishing. Scores above 76 saturate on strong signals and should be read as a tier rather than a fine-grained rank.
             </p>
           )}
           <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">

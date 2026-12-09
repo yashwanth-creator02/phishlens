@@ -57,6 +57,7 @@ class Sample:
     domain_age: DomainAgeProvider
     date: str = ""
     source: str = ""      # which corpus this message came from
+    now: datetime | None = None
 
 
 LEGIT_DEFS = [
@@ -351,7 +352,7 @@ def samples_to_matrix(samples: list[Sample], min_history: int = 3):
     import numpy as np
     X, y, g = [], [], []
     for s in samples:
-        ctx = ExtractionContext(domain_age=s.domain_age, profile=s.profile, min_history=min_history, now=NOW)
+        ctx = ExtractionContext(domain_age=s.domain_age, profile=s.profile, min_history=min_history, now=s.now or NOW)
         X.append(extract_all(parse_email(s.raw), ctx).vector)
         y.append(s.label)
         g.append(s.group)

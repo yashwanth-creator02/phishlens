@@ -30,6 +30,7 @@ from sklearn.metrics import (accuracy_score, average_precision_score, brier_scor
 from sklearn.model_selection import GroupShuffleSplit
 from xgboost import XGBClassifier
 
+from app.features.domain_age import CachedRdapDomainAge, HistoricalDomainAge
 from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, GROUPS
 from app.ml.registry import SigmoidCalibrator
 
@@ -332,9 +333,16 @@ def main(argv=None) -> dict:
     ap.add_argument("--legit-dir", nargs="+", required=False,
                     help="legitimate corpus directories. More than one is allowed when the corpora "
                          "are disjoint")
-    ap.add_argument("--legit-mailbox", default=None,
-                    help="additional legitimate source: a Gmail Takeout mbox file or a directory of them. "
+    ap.add_argument("--legit-mailbox", nargs="+", default=None,
+                    help="additional legitimate source(s): one or more Gmail Takeout mbox files or directories. "
                          "Personal data: the resulting model is derived from it and must not be published")
+    ap.add_argument("--public-legit-mbox", action="store_true",
+                    help="treat .mbox files inside --legit-dir (e.g. public Apache/Kernel/IETF mailing lists) "
+                         "as public data rather than flagging them as personal mail")
+    ap.add_argument("--replay-history", action="store_true",
+                    help="replay sender history chronologically on --legit-mailbox and pair with behavioural spoof injections")
+    ap.add_argument("--rdap-cache", default=None,
+                    help="optional SQLite RDAP cache DB (offline mode) to populate historical domain-age features")
     ap.add_argument("--legit-until", default=None,
                     help="keep only mailbox messages dated before this ISO date, so later ones stay a holdout")
     ap.add_argument("--phish-until", default=None,
@@ -390,8 +398,14 @@ def main(argv=None) -> dict:
             print(f"legitimate corpus {d.name}: {len(part)} messages")
             legit.extend(part)
         mailbox = []
-        if args.legit_mailbox:
-            mailbox = corpus.load_mailbox(args.legit_mailbox, label=0, stats=mailbox_stats)
+        mailbox_paths = [Path(p) for p in (args.legit_mailbox or [])]
+        if mailbox_paths:
+            for mb_path in mailbox_paths:
+                part_stats: dict = {}
+                part = corpus.load_mailbox(mb_path, label=0, stats=part_stats, replay_history=args.replay_history)
+                for k, v in part_stats.items():
+                    mailbox_stats[k] = mailbox_stats.get(k, 0) + v
+                mailbox.extend(part)
             if args.legit_until:
                 until = corpus.parse_cli_date(args.legit_until)
                 kept, late, undated = [], 0, 0
@@ -437,7 +451,15 @@ def main(argv=None) -> dict:
             raise SystemExit("no phishing messages left after the date cutoff and --limit")
         if not legit and not mailbox:
             raise SystemExit("no legitimate messages left after the date cutoff and --limit")
+        spoofs = corpus.inject_profile_spoofs(mailbox, seed=args.seed) if (args.replay_history and mailbox) else []
+        if spoofs:
+            print(f"behavioural spoof injections paired with mailbox history: {len(spoofs)}")
+            phish.extend(spoofs)
         samples = phish + legit + mailbox
+        if args.rdap_cache:
+            rdap = CachedRdapDomainAge(cache_path=args.rdap_cache, offline=True)
+            for s in samples:
+                s.domain_age = HistoricalDomainAge(rdap, corpus.parse_date(s.date))
         # Which corpus each message came from, so the report can say how much of the model came
         # from where. A corpus that contributes a small share cannot carry the model.
         source_counts: dict[str, int] = {}
@@ -445,9 +467,13 @@ def main(argv=None) -> dict:
             key = s.source or "unknown"
             source_counts[key] = source_counts.get(key, 0) + 1
         provenance["source_counts"] = source_counts
-        # Rows that came from personal mail. Used to keep personal-derived vectors out of the
-        # published artifacts (the SHAP background sample) and out of the served metadata.
-        personal = np.array([False] * (len(phish) + len(legit)) + [True] * len(mailbox))
+        # Rows that came from personal mail (including spoofs derived from personal profiles). Used to keep
+        # personal-derived vectors out of the published artifacts (the SHAP background sample) and metadata.
+        personal = np.array(
+            [s.source == "behavioural-spoof-injection" for s in phish]
+            + [False] * len(legit)
+            + [True] * len(mailbox)
+        )
         # Only the directory names go into the artifact: a full path can carry the local account
         # name into a published model file.
         data_source = (f"corpus: phish={provenance['phish_dir']} "
@@ -471,16 +497,17 @@ def main(argv=None) -> dict:
         ]
         provenance["phish_files"] = [f"{s['label']}/{a}" for s in provenance["phish_sources"]
                                      for a in s["archives"]]
-        # The mailbox is personal data, so only a non-reversible digest of its location is recorded.
+        # The mailbox is personal data, so only non-reversible digests of its locations are recorded.
         # An absolute path would carry the local account name into a published artifact.
-        mailbox_path = Path(args.legit_mailbox)
-        provenance["legit_mailbox_id"] = corpus.path_digest(mailbox_path)
-        provenance["legit_mailbox_scope"] = "directory" if mailbox_path.is_dir() else "file"
+        if mailbox_paths:
+            digests = [corpus.path_digest(p) for p in mailbox_paths]
+            provenance["legit_mailbox_ids"] = digests
+            provenance["legit_mailbox_id"] = digests[0]
+            provenance["legit_mailbox_scope"] = "directory" if any(p.is_dir() for p in mailbox_paths) else "file"
         # The file name is not recorded: a Takeout export is named after the account, so even the
         # base name would carry an identifier into a published artifact.
-        # A --legit-dir that points at a mailbox export loads the same personal data, so it is
-        # flagged the same way.
-        if any(d.rglob("*.mbox") for d in legit_dirs):
+        # A --legit-dir that points at a mailbox export loads the same personal data unless --public-legit-mbox is set.
+        if not args.public_legit_mbox and any(d.rglob("*.mbox") for d in legit_dirs):
             provenance["contains_personal_data"] = True
         provenance.update({
             "phish_min_date": corpus.date_range(phish)["min"],

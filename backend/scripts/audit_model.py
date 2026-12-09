@@ -38,6 +38,10 @@ ADDRESS_HEADERS = ("from:", "reply-to:", "return-path:", "sender:", "to:", "cc:"
 TOKEN = re.compile(r"[a-z0-9]{6,}")
 
 
+def _iter_mboxes(mailbox: Path) -> list[Path]:
+    return [mailbox] if mailbox.is_file() else sorted(mailbox.rglob("*.mbox"))
+
+
 def mailbox_domains(mailbox: Path) -> set[str]:
     """Domains that appear in the personal mailbox, read straight from the export.
 
@@ -45,7 +49,7 @@ def mailbox_domains(mailbox: Path) -> set[str]:
     Reply-To or Return-Path and would then be invisible to a narrower scan.
     """
     domains: set[str] = set()
-    for mbox in sorted(mailbox.rglob("*.mbox")):
+    for mbox in _iter_mboxes(mailbox):
         try:
             with open(mbox, "rb") as handle:
                 for raw in handle:
@@ -68,7 +72,7 @@ def mailbox_subject_tokens(mailbox: Path, limit: int = 400) -> set[str]:
     owner's mail.
     """
     counts: dict[str, int] = {}
-    for mbox in sorted(mailbox.rglob("*.mbox")):
+    for mbox in _iter_mboxes(mailbox):
         try:
             with open(mbox, "rb") as handle:
                 for raw in handle:
@@ -165,7 +169,7 @@ def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None,
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", required=True, help="model directory to audit")
-    ap.add_argument("--mailbox", required=True, help="personal mailbox directory or file")
+    ap.add_argument("--mailbox", nargs="+", required=True, help="personal mailbox directory/directories or file(s)")
     ap.add_argument("--include-members", action="store_true",
                     help="also scan evaluation-only candidate copies under members/")
     ap.add_argument("--json", action="store_true", help="print the raw report as JSON")
@@ -175,17 +179,19 @@ def main(argv: list[str] | None = None) -> int:
     if not model_dir.exists():
         print(f"model directory not found: {model_dir}", file=sys.stderr)
         return 2
-    mailbox = Path(args.mailbox)
-    if not mailbox.exists():
-        print(f"mailbox not found: {mailbox}", file=sys.stderr)
-        return 2
-
-    domains = mailbox_domains(mailbox)
+    domains: set[str] = set()
+    tokens: set[str] = set()
+    for mb_arg in args.mailbox:
+        mailbox = Path(mb_arg)
+        if not mailbox.exists():
+            print(f"mailbox not found: {mailbox}", file=sys.stderr)
+            return 2
+        domains |= mailbox_domains(mailbox)
+        tokens |= mailbox_subject_tokens(mailbox)
     if not domains:
-        print(f"no sender domains read from {mailbox}; the audit would be meaningless", file=sys.stderr)
+        print(f"no sender domains read from {args.mailbox}; the audit would be meaningless", file=sys.stderr)
         return 2
 
-    tokens = mailbox_subject_tokens(mailbox)
     report = audit(model_dir, domains, tokens, include_members=args.include_members)
     if args.json:
         print(json.dumps(report, indent=2))

@@ -48,9 +48,9 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
-    # risk bands (provisional starting values; tune on validation data, see docs/08-ml-pipeline.md)
-    band_low_max: int = 29      # score <= 29  -> LOW
-    band_high_min: int = 70     # score >= 70  -> HIGH, otherwise MEDIUM
+    # risk bands (aligned to validation operating points in release/model/meta.json)
+    band_low_max: int = 17      # score <= 17  -> LOW
+    band_high_min: int = 76     # score >= 76  -> HIGH, otherwise MEDIUM
 
     # explanations
     top_k_reasons: int = 5
@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     # sender history
     min_history_messages: int = 3
     retention_days: int = 30                # raw email retention (enforced by scripts/purge_old.py)
+
+    # domain age (RDAP lookup; disabled by default so offline/test runs stay deterministic)
+    domain_age_enabled: bool = False
+    domain_age_cache_path: Path = Path("./storage/domain_age_cache.db")
+    domain_age_timeout_sec: float = 1.5
+    domain_age_ttl_hours: int = 168
 
     @property
     def cors_origin_list(self) -> list[str]:
