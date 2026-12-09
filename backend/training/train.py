@@ -44,7 +44,13 @@ from app.features.nlp_scorer import DebertaTextScorer
 from app.ml.registry import SigmoidCalibrator
 
 from . import corpus, synthetic
-from .train_text_encoder import build_nlp_feature_columns, extract_sample_texts, generate_oof_scores
+from .train_text_encoder import (
+    build_nlp_feature_columns,
+    extract_sample_texts,
+    generate_oof_scores,
+    load_nlp_cache,
+    score_samples_hybrid,
+)
 
 REASON_MIN = {"xgboost": 0.10, "logistic_regression": 0.10, "random_forest": 0.02,
               "extra_trees": 0.02, "hist_gradient_boosting": 0.10}
@@ -376,6 +382,8 @@ def main(argv=None) -> dict:
                     help="fine-tune microsoft/deberta-v3-small via fit-only GroupKFold OOF into a 67-feature hybrid")
     ap.add_argument("--text-model", default=None,
                     help="use an existing fine-tuned text encoder directory for 67-feature hybrid scoring")
+    ap.add_argument("--nlp-cache", nargs="+", default=None,
+                    help="optional sha256->nlp_phish_prob CSV file(s) to reuse precomputed OOF/eval NLP scores")
     ap.add_argument("--text-oof-splits", type=int, default=3,
                     help="number of GroupKFold OOF splits for --train-text-encoder")
     args = ap.parse_args(argv)
@@ -557,7 +565,7 @@ def main(argv=None) -> dict:
     if args.train_text_encoder and len(seeds) > 1:
         raise SystemExit("--train-text-encoder requires a single seed so OOF folds never leak across seeds")
 
-    is_hybrid = bool(args.train_text_encoder or args.text_model)
+    is_hybrid = bool(args.train_text_encoder or args.text_model or args.nlp_cache)
     feature_names = HYBRID_FEATURE_NAMES if is_hybrid else FEATURE_NAMES
     feature_group = HYBRID_FEATURE_GROUP if is_hybrid else FEATURE_GROUP
     groups_list = HYBRID_GROUPS if is_hybrid else GROUPS
@@ -580,17 +588,9 @@ def main(argv=None) -> dict:
             seed=seeds[0],
         )
         X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
-    elif args.text_model:
-        from app.ingestion.email_parser import parse_email
-        texts = extract_sample_texts(samples)
-        pairs = []
-        for s in samples:
-            parsed = parse_email(s.raw)
-            pairs.append((parsed.subject, parsed.text_body))
-        scorer = DebertaTextScorer(args.text_model)
-        raw_probs = scorer.score_batch(pairs)
-        probs = np.asarray([p if p is not None else float("nan") for p in raw_probs], dtype=float)
-        X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
+    elif args.text_model or args.nlp_cache:
+        cache = load_nlp_cache(args.nlp_cache) if args.nlp_cache else {}
+        X = np.hstack([X, score_samples_hybrid(samples, text_model_dir=args.text_model, nlp_cache=cache)])
 
     # A seed sweep repeats the whole pipeline with several seeds, so the spread of the
     # result is known instead of one number from one split.
@@ -739,6 +739,11 @@ def main(argv=None) -> dict:
             shutil.rmtree(enc_dest)
         shutil.copytree(staged_encoder_dir.name, enc_dest)
         staged_encoder_dir.cleanup()
+    elif args.text_model:
+        enc_dest = out / "text_encoder"
+        if enc_dest.exists():
+            shutil.rmtree(enc_dest)
+        shutil.copytree(args.text_model, enc_dest)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     active = Path(args.out) / "active"
     if args.activate:

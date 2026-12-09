@@ -7,6 +7,8 @@ while validation and test rows are scored by a final encoder fitted on all of fi
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
 from pathlib import Path
 import tempfile
 from typing import Callable, Sequence
@@ -27,6 +29,61 @@ def extract_sample_texts(samples: Sequence, max_chars: int = 4000) -> list[str]:
         parsed = parse_email(sample.raw)
         texts.append(format_email_text(parsed.subject, parsed.text_body, max_chars=max_chars))
     return texts
+
+
+def load_nlp_cache(paths: Sequence[str | Path]) -> dict[str, float]:
+    """Load precomputed sha256 -> nlp_phish_prob mappings from CSV files."""
+    cache: dict[str, float] = {}
+    for p in paths:
+        with open(p, "r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            for row in reader:
+                sha = (row.get("sha256") or "").strip()
+                raw_prob = row.get("nlp_phish_prob")
+                if not sha or raw_prob is None or raw_prob == "":
+                    continue
+                cache[sha] = max(0.0, min(1.0, float(raw_prob)))
+    return cache
+
+
+def score_samples_hybrid(
+    samples: Sequence,
+    text_model_dir: str | Path | None = None,
+    nlp_cache: dict[str, float] | None = None,
+    max_chars: int = 4000,
+) -> np.ndarray:
+    """Return (N, 2) [nlp_phish_prob, nlp_score_missing], reusing cached OOF/eval scores."""
+    from app.features.nlp_scorer import DebertaTextScorer
+
+    cache = nlp_cache or {}
+    texts: list[str] = []
+    probs = np.full(len(samples), float("nan"), dtype=float)
+    miss_indices: list[int] = []
+    miss_pairs: list[tuple[str, str]] = []
+
+    for i, sample in enumerate(samples):
+        parsed = parse_email(sample.raw)
+        text = format_email_text(parsed.subject, parsed.text_body, max_chars=max_chars)
+        texts.append(text)
+        if not text:
+            continue
+        sha = hashlib.sha256(sample.raw).hexdigest()
+        if sha in cache:
+            probs[i] = cache[sha]
+        else:
+            miss_indices.append(i)
+            miss_pairs.append((parsed.subject, parsed.text_body))
+
+    if miss_indices:
+        if text_model_dir is None:
+            raise ValueError("NLP cache miss encountered and no text_model_dir provided")
+        scorer = DebertaTextScorer(text_model_dir, max_chars=max_chars)
+        scored = scorer.score_batch(miss_pairs)
+        for idx, p in zip(miss_indices, scored):
+            if p is not None:
+                probs[idx] = p
+
+    return build_nlp_feature_columns(texts, probs)
 
 
 def build_nlp_feature_columns(texts: Sequence[str], probs: np.ndarray) -> np.ndarray:

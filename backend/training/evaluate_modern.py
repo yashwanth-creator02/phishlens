@@ -35,25 +35,23 @@ from app.scoring.risk_bands import band_for, to_score
 from . import corpus
 from .corpus import date_range, in_window, parse_cli_date, parse_date
 from .synthetic import Sample, samples_to_matrix
-from .train_text_encoder import build_nlp_feature_columns, extract_sample_texts
+from .train_text_encoder import load_nlp_cache, score_samples_hybrid
 
 DEFAULT_PHISH_SINCE = "2015-01-01"
 DEFAULT_PHISH_UNTIL = "2024-01-01"
 
 
-def score_samples(bundle: ModelBundle, samples: list[Sample], text_scorer: DebertaTextScorer | None = None):
+def score_samples(
+    bundle: ModelBundle,
+    samples: list[Sample],
+    text_model_dir: Path | None = None,
+    nlp_cache: dict[str, float] | None = None,
+):
     X, y, groups = samples_to_matrix(samples)
     if bundle.is_hybrid:
-        if text_scorer is None:
+        if text_model_dir is None and not nlp_cache:
             raise SystemExit("Hybrid model requires a text encoder (--text-model or <model>/text_encoder)")
-        texts = extract_sample_texts(samples)
-        pairs = []
-        for s in samples:
-            parsed = parse_email(s.raw)
-            pairs.append((parsed.subject, parsed.text_body))
-        raw_probs = text_scorer.score_batch(pairs)
-        probs = np.asarray([p if p is not None else float("nan") for p in raw_probs], dtype=float)
-        X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
+        X = np.hstack([X, score_samples_hybrid(samples, text_model_dir=text_model_dir, nlp_cache=nlp_cache)])
     p_raw = bundle.model.predict_proba(X)[:, 1]
     p_cal = bundle.calibrator.predict(p_raw) if bundle.calibrator is not None else p_raw
     p_cal = np.clip(np.asarray(p_cal, dtype=float), 0.0, 1.0)
@@ -579,19 +577,25 @@ def main(argv=None) -> dict:
     ap.add_argument("--out", default="reports/modern")
     ap.add_argument("--text-model", default=None,
                     help="fine-tuned text encoder directory (defaults to <model>/text_encoder for hybrid models)")
+    ap.add_argument("--nlp-cache", nargs="+", default=None,
+                    help="optional sha256->nlp_phish_prob CSV file(s) for precomputed public holdout scores")
     args = ap.parse_args(argv)
 
     settings = Settings()
     model_path = Path(args.model) if args.model else Path(args.model_dir) / "active"
     bundle = load_model_dir(model_path)
-    text_scorer: DebertaTextScorer | None = None
+    enc_path: Path | None = None
+    nlp_cache: dict[str, float] = {}
     if bundle.is_hybrid:
         enc_path = Path(args.text_model) if args.text_model else model_path / "text_encoder"
-        if not enc_path.exists():
+        if not enc_path.exists() and not args.nlp_cache:
             raise SystemExit(f"Hybrid model requires text encoder at {enc_path}; pass --text-model")
-        text_scorer = DebertaTextScorer(enc_path)
-    elif args.text_model:
-        raise SystemExit("--text-model passed, but the target model uses 65 features")
+        if not enc_path.exists():
+            enc_path = None
+        if args.nlp_cache:
+            nlp_cache = load_nlp_cache(args.nlp_cache)
+    elif args.text_model or args.nlp_cache:
+        raise SystemExit("--text-model/--nlp-cache passed, but the target model uses 65 features")
     since = _cli_date(args.phish_since, "--phish-since")
     until = _cli_date(args.phish_until, "--phish-until")
     m_since = _cli_date(args.mailbox_since, "--mailbox-since")
@@ -619,7 +623,7 @@ def main(argv=None) -> dict:
         rdap = CachedRdapDomainAge(cache_path=args.rdap_cache, offline=True)
         for s in mailbox_samples:
             s.domain_age = HistoricalDomainAge(rdap, corpus.parse_date(s.date))
-    Xh, yh, gh, ph_raw, ph, sh = score_samples(bundle, mailbox_samples, text_scorer=text_scorer)
+    Xh, yh, gh, ph_raw, ph, sh = score_samples(bundle, mailbox_samples, text_model_dir=enc_path, nlp_cache=nlp_cache)
 
     phish_samples = []
     phish_path = Path(args.phish_dir)
@@ -664,7 +668,7 @@ def main(argv=None) -> dict:
     }
     Xp = None
     if phish_samples:
-        Xp, yp, gp, pp_raw, pp, sp = score_samples(bundle, phish_samples, text_scorer=text_scorer)
+        Xp, yp, gp, pp_raw, pp, sp = score_samples(bundle, phish_samples, text_model_dir=enc_path, nlp_cache=nlp_cache)
         report["phish"] = {
             "path": str(args.phish_dir), "window": {"since": args.phish_since, "until": args.phish_until},
             "date_range": _date_range(phish_samples), "count": len(phish_samples),
