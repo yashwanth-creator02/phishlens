@@ -1,0 +1,12 @@
+# Local-only dependencies for CPU transformer experiments on exp/deberta-hybrid.
+# Keep out of requirements.txt so Render (512 MB RAM) never installs PyTorch or transformers.
+# Install CPU PyTorch separately first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+-r requirements-dev.txt
+transformers>=4.46
+datasets>=3.0
+accelerate>=1.0
+sentencepiece>=0.2.0
+protobuf>=4.25
+onnxruntime>=1.19
+psutil>=5.9
