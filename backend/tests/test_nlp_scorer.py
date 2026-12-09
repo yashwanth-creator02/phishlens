@@ -34,3 +34,13 @@ def test_deberta_scorer_uses_injected_predictor_and_fails_open():
 
     broken = DebertaTextScorer(model_dir="unused", predictor=_boom)
     assert broken.score("Urgent", "Verify now") is None
+
+
+def test_deberta_scorer_model_ref_preserves_hub_id_and_resolves_local_dir(tmp_path):
+    hub_scorer = DebertaTextScorer(model_dir="microsoft/deberta-v3-small")
+    assert hub_scorer._model_ref() == "microsoft/deberta-v3-small"
+
+    local_dir = tmp_path / "enc"
+    local_dir.mkdir()
+    local_scorer = DebertaTextScorer(model_dir=local_dir)
+    assert local_scorer._model_ref() == str(local_dir.resolve())

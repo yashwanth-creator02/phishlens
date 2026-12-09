@@ -66,17 +66,21 @@ class DebertaTextScorer:
         max_chars: int = 4000,
         predictor: Callable[[str], float] | None = None,
     ) -> None:
-        self.model_dir = str(Path(model_dir))
+        self.model_dir = str(model_dir)
         self.max_length = int(max_length)
         self.num_threads = int(num_threads)
         self.max_chars = int(max_chars)
         self._predictor = predictor
 
+    def _model_ref(self) -> str:
+        p = Path(self.model_dir)
+        return str(p.resolve()) if p.exists() else self.model_dir
+
     def _predict_text(self, text: str) -> float:
         if self._predictor is not None:
             return float(self._predictor(text))
         torch, tokenizer, model = _load_hf_text_classifier(
-            str(Path(self.model_dir).resolve()),
+            self._model_ref(),
             self.num_threads,
         )
         inputs = tokenizer(
@@ -116,7 +120,7 @@ class DebertaTextScorer:
 
         try:
             torch, tokenizer, model = _load_hf_text_classifier(
-                str(Path(self.model_dir).resolve()),
+                self._model_ref(),
                 self.num_threads,
             )
             step = max(1, int(batch_size))
