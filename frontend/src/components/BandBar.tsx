@@ -7,14 +7,14 @@ export default function BandBar({ score, band }: { score: number; band: Band }) 
       role="img"
       aria-label={`Risk score ${score} percent, band ${band}`}
     >
-      <div className="flex-[30] bg-[var(--low-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--low)]">
-        LOW (0-29)
+      <div className="flex-[18] bg-[var(--low-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--low)]">
+        LOW (0-17)
       </div>
-      <div className="flex-[40] bg-[var(--medium-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--medium)]">
-        MEDIUM (30-69)
+      <div className="flex-[58] bg-[var(--medium-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--medium)]">
+        MEDIUM (18-75)
       </div>
-      <div className="flex-[30] bg-[var(--high-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--high)]">
-        HIGH (70-100)
+      <div className="flex-[24] bg-[var(--high-bg)] text-center font-mono text-[11px] leading-6 font-semibold text-[var(--high)]">
+        HIGH (76-100)
       </div>
       <div
         className="absolute -top-0.5 h-7 w-1 -translate-x-1/2 rounded-sm bg-foreground shadow-[0_0_0_2px_var(--card)] transition-[left] duration-300"

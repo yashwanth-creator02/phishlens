@@ -6,12 +6,12 @@ Forward a suspicious email to the PhishLens bot address; get a **Low / Medium / 
 **verified against evidence actually found in the email** before they are shown.
 
 > Status: **v0.2.0** - a working end-to-end explainable triage system (parser -> 65 features across 6 groups -> model -> SHAP ->
-> verified reasons -> API -> web UI) with 144 backend, 59 frontend, and 15 Gmail extension unit tests, plus a Playwright smoke test. Inbound
-> forwarding is active via Cloudflare Email Routing on `phislens.dpdns.org`. The released model is `xgboost-corpus-20261112-s7`,
-> an XGBoost over the 65 features, fitted on modern mailbox mail, Nazario pre-2024 phishing, and Kaggle CEAS 2008 / 419 scam corpora.
-> It measures a false-positive rate of 0.018 on held-out 2026 mail from that inbox, with phishing recall 0.770 and ROC-AUC 0.967.
-> **Those numbers describe that combination and are not a general detection rate**: the feature set identifies the mail provider
-> and the era with 0.981 accuracy, and the corpora span two decades. The caveats, the ablations and the measurements are in
+> verified reasons -> API -> web UI) with 157 backend, 59 frontend, and 15 Gmail extension unit tests, plus a Playwright smoke test. Inbound
+> forwarding is active via Cloudflare Email Routing on `phislens.dpdns.org`. The released model is `hist_gradient_boosting-corpus-20261209-s7`,
+> an HGB classifier over the 65 features, fitted on two independent pre-2026 Gmail mailboxes (`12,299` messages), Nazario pre-2024 phishing, and Kaggle CEAS 2008 / 419 scam + SpamAssassin corpora (`62,053` samples after filter).
+> At the aligned operating bands (`LOW <= 17`, `HIGH >= 76`), on the unseen `3,240`-message `mailbox-second` + `787` Nazario 2024-2025 phishing holdout it measures `FPR@0.5 = 0.005`, `FPR@band = 0.010` (`0.049` domain-macro), and phishing recall `0.732` (`combined F1 = 0.825`); on the friend's held-out 2026+ mailbox (`2,342` messages) it measures `FPR@0.5 = 0.001` and `FPR@band = 0.004` (`0.017` domain-macro).
+> **Those numbers still come from Gmail-only mailboxes and legacy phishing corpora**: the feature set identifies the mail provider
+> and the era with 0.981 accuracy, and non-Gmail (Outlook/Exchange) generalization remains untested. The caveats, the ablations and the measurements are in
 > [docs/21-modern-corpus-evaluation-plan.md](docs/21-modern-corpus-evaluation-plan.md) and
 > [docs/22-training-methodology-and-measurements.md](docs/22-training-methodology-and-measurements.md).
 

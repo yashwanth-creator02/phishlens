@@ -119,6 +119,24 @@ def test_random_binary_bytes_are_not_mistaken_for_an_address(tmp_path: Path):
     assert report["clean"] is True, report["findings"]
 
 
+def test_audit_cli_accepts_multiple_mailbox_paths(tmp_path: Path):
+    from scripts.audit_model import main as audit_main
+
+    box1 = tmp_path / "m1.mbox"
+    box1.write_text("From: alice@alpha.example\nSubject: alpha\n\nbody\n\n")
+    box2 = tmp_path / "m2"
+    box2.mkdir()
+    (box2 / "inbox.mbox").write_text("From: bob@beta.example\nSubject: beta\n\nbody\n\n")
+
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "meta.json").write_text(json.dumps({"training": {}}))
+    (model / "model.joblib").write_bytes(b"beta.example leaked")
+
+    assert audit_main(["--model", str(model), "--mailbox", str(box1)]) == 0
+    assert audit_main(["--model", str(model), "--mailbox", str(box1), str(box2)]) == 1
+
+
 def test_a_utf16_encoded_leak_is_found(tmp_path: Path):
     model = tmp_path / "model"
     model.mkdir()

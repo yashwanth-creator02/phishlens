@@ -11,7 +11,7 @@
 | Project-collected (consented, anonymised) | end-to-end tests, demos | no personal data retained |
 | **Synthetic generator** (`training/synthetic.py`) | **pipeline testing only** | never report its numbers |
 
-Load real corpora with `training/corpus.py` (`.eml`, `.txt`, `.mbox`; exact duplicates removed; group = sender domain).
+Load real corpora with `training/corpus.py` (`.eml`, `.txt`, `.mbox`; exact duplicates removed; group = sender domain). Pass `--replay-history` in `training/train.py` (and `training/evaluate_modern.py`) to replay per-sender `ProfileData` chronologically across mailbox archives paired with behavioural spoof injections (`inject_profile_spoofs`), and set `PHISHLENS_DOMAIN_AGE_ENABLED=true` (or `--rdap-cache` in training) to use `CachedRdapDomainAge` (`app/features/domain_age.py`).
 
 ### Preparation rules
 parse with the *production* parser; decode/HTML->text/normalise URLs; remove exact and near duplicates; remove label-leaking artefacts
@@ -82,7 +82,7 @@ calibration split.
 See [13-testing-and-evaluation.md](13-testing-and-evaluation.md). Statistics: bootstrap 95% CIs, McNemar for paired predictions.
 
 ## 5. Risk bands
-`score = round(100 * p_cal)`; provisional bands LOW <= 29, MEDIUM 30-69, HIGH >= 70 (`PHISHLENS_BAND_*`). Final thresholds from validation data:
+`score = round(100 * p_cal)`; current aligned operating bands are LOW <= 17, MEDIUM 18-75, HIGH >= 76 (`PHISHLENS_BAND_*`, derived from validation operating points `FPR <= 0.05` and `FPR <= 0.01` in `release/model/meta.json`). Final thresholds from validation data:
 choose `t_high` so HIGH-band precision >= 0.95 and `t_low` so MEDIUM+HIGH recall >= 0.98 (starting rules; revisit with stakeholders). Store the band
 used with each analysis so old results stay explainable after retuning.
 

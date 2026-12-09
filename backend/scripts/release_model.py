@@ -31,7 +31,7 @@ ARTIFACTS = ("model.joblib", "calibrator.joblib", "background.npy", "meta.json")
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", required=True, help="candidate model directory to release")
-    ap.add_argument("--mailbox", required=True, help="personal mailbox used as the audit vocabulary")
+    ap.add_argument("--mailbox", nargs="+", required=True, help="personal mailbox path(s) used as the audit vocabulary")
     ap.add_argument("--allow-personal-data", action="store_true",
                     help="release a model that was fitted on personal mail. The audit must still report "
                          "the artifact clean.")
@@ -50,11 +50,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"model directory is missing {missing}", file=sys.stderr)
         return 2
 
-    mailbox = Path(args.mailbox)
-    domains = mailbox_domains(mailbox)
-    tokens = mailbox_subject_tokens(mailbox)
+    domains: set[str] = set()
+    tokens: set[str] = set()
+    for mb_arg in args.mailbox:
+        mailbox = Path(mb_arg)
+        if not mailbox.exists():
+            print(f"mailbox not found: {mailbox}", file=sys.stderr)
+            return 2
+        domains |= mailbox_domains(mailbox)
+        tokens |= mailbox_subject_tokens(mailbox)
     if not domains:
-        print(f"no sender domains read from {mailbox}; the audit would be meaningless", file=sys.stderr)
+        print(f"no sender domains read from {args.mailbox}; the audit would be meaningless", file=sys.stderr)
         return 2
 
     report = audit(model_dir, domains, tokens)

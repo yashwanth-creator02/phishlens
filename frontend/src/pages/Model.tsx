@@ -191,7 +191,7 @@ export default function ModelPage() {
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div className="rounded-lg border border-t-3 border-t-[var(--low)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        LOW (0 - 29)
+                        LOW (0 - 17)
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"
@@ -205,7 +205,7 @@ export default function ModelPage() {
                     </div>
                     <div className="rounded-lg border border-t-3 border-t-[var(--medium)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        MEDIUM (30 - 69)
+                        MEDIUM (18 - 75)
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"
@@ -219,7 +219,7 @@ export default function ModelPage() {
                     </div>
                     <div className="rounded-lg border border-t-3 border-t-[var(--high)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        HIGH (70 - 100)
+                        HIGH (76 - 100)
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"

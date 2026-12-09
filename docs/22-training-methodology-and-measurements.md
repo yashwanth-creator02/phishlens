@@ -302,3 +302,18 @@ Per-candidate breakdown on `mailbox-second` (3,240 unseen ham + 788 Nazario 2024
 ## Engine negation fix, reason-rule expansion, and calibration comparison (2026-12-08)
 
 Full context, implementation rationale, and measured tables for the modern-only (`modern-isotonic`: `5,758` messages, `0.702` combined F1 for `hist_gradient_boosting` on `mailbox-second`) and Platt/sigmoid (`corpus-sigmoid`: `PR-AUC 0.887`, `Recall@1% FPR 0.624`, `aggregate_mean` combined F1 `0.823`) experiments are recorded in [2026-12-08-engine-improvements-and-experiments.md](report/2026-12-08-engine-improvements-and-experiments.md).
+
+## Two-mailbox expansion, `phishing_pot` ablation, and threshold alignment (2026-12-09)
+
+A second independent Gmail Takeout export (`friend_002.mbox`, `13,672` label-filtered messages; `0` Message-ID overlap with `mailbox-second`, `1` with `mailbox`) was added alongside `mailbox` (`--legit-until 2026-01-01`, `12,299` pre-2026 personal mailbox messages total). Two candidates were trained on the `grouped` split with sigmoid calibration and evaluated on the locked holdouts (`mailbox-second`: `3,240` unseen ham; Nazario 2024-2025: `787` phishing; `phishing_pot` 2024-2025: `2,653` deduplicated phishing):
+
+| Candidate | Grouped Test Macro F1 | `mailbox-second` FPR@0.5 | `mailbox-second` FPR@band | Macro FPR@band | Nazario 24-25 Recall@0.5 | Nazario 24-25 Recall@band | `phishing_pot` 24-25 Recall@0.5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (`20261208-s7`, 1 mailbox, band 29/70) | 0.972 | 0.038 | 0.075 | 0.190 | 0.775 | 0.828 | 0.712 |
+| With `phishing_pot-pre2024` (`1,835` msgs, band 29/70) | 0.852 | 0.060 | 0.078 | 0.149 | 0.696 | 0.756 | **0.922** |
+| Without `phishing_pot` (2 mailboxes + legacy phish, band 29/70) | **0.975** | **0.005** | **0.007** | **0.031** | 0.606 | 0.691 | 0.625 |
+| Without `phishing_pot`, aligned bands (**17 / 76**) | **0.975** | **0.005** | **0.010** | **0.049** | 0.606 | 0.732 | 0.625 |
+
+- Including `phishing_pot-pre2024` lifted `phishing_pot` 2024-2025 recall to `0.922` (`0.945` at band), but collided with modern newsletters (`nptel.iitm.ac.in` flagged `127/134`) and dropped grouped test macro F1 (`0.852`) and Nazario 2024-2025 recall (`0.696`).
+- Excluding `phishing_pot` and training on the two independent pre-2026 mailboxes (`62,053` samples after removing `1,274` `spamassassin.taint.org` rows; `ROC-AUC 0.996`, `PR-AUC 0.996`, `Brier 0.021`) reduced `mailbox-second` false positives from `242` (`0.075`) to `33` (`0.010`, domain-macro `0.049`) at the validation-recommended bands (`LOW <= 17`, `HIGH >= 76`), raising `Recall@1% FPR` from `0.624` to `0.727` (`combined F1@band = 0.825`, `HIGH` tier observed phishing rate `0.972`, `MEDIUM` tier `0.885`). On `friend_002`'s held-out 2026+ messages (`n = 2,342`), it measured `FPR@0.5 = 0.001`, `FPR@band(17) = 0.004`, and `0.017` domain-macro (`leakage = clear`).
+- Released to `backend/release/model/` via `scripts/release_model.py` (`1,199` sender domains and `794` subject words checked, `0` findings, `0` personal rows in `background.npy`).

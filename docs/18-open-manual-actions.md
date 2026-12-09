@@ -13,9 +13,9 @@ Rules for this file:
 
 ## 1. Test against a non-Gmail provider mailbox (e.g., Microsoft 365 / Exchange)
 
-*(Status: Second Gmail export evaluated; non-Gmail provider export still deferred)*
+*(Status: Two independent Gmail exports in training + `friend_002` 2026+ and `mailbox-second` evaluated; non-Gmail provider export still deferred)*
 
-**Why:** the second Gmail Takeout export was moved to `backend/data/raw/mailbox-second/` and evaluated out of sample against `hist_gradient_boosting-corpus-20261207-s7` (`3,240` messages, `0.039` FPR at `p >= 0.50`, `0.060` at the band boundary, `0.149` domain-macro). Because both exports are Gmail Takeout archives, cross-provider generalization (Outlook/Exchange/corporate mail) remains untested.
+**Why:** adding a second person's Gmail export (`10,436` pre-2026 messages in `backend/data/raw/legit-mailboxes/`, `12,299` pre-2026 mailbox messages total) dropped `mailbox-second` (`3,240` unseen messages) false-positive rate on `hist_gradient_boosting-corpus-20261209-s7` to `0.005` at `p >= 0.50`, `0.010` at the aligned `17/76` band boundary, and `0.049` domain-macro (`0.004` / `0.017` domain-macro on `2,342` held-out 2026+ messages from `friend_002`). Because all three mailboxes are Gmail Takeout archives, cross-provider generalization (Outlook/Exchange/corporate mail) remains untested.
 
 **Steps:** obtain an independent second mailbox export. The cleanest route is to run the extraction script locally and produce only the feature CSV, never raw emails:
 
@@ -30,8 +30,26 @@ Rules for this file:
 
 **This data never enters training.** It is strictly a holdout test set, used once.
 
-**Done when:** the folder `backend/data/raw/mailbox-second/` has the export (or the CSV is handed over), and the
-agent can report the false-positive rate at the shipped thresholds on mail the model has never seen.
+**Done when:** the folder `backend/data/raw/mailbox-second/` has the non-Gmail export (and any contributor Gmail exports are placed in `backend/data/raw/legit-mailboxes/`), so you can retrain with the upgraded multi-mailbox + sender-history pipeline:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m training.train `
+  --source corpus `
+  --phish-dir ..\.tmp\nazario-train-pre2024 data\raw\kaggle\ceas08\phishing data\raw\kaggle\nigerian-fraud\phishing `
+  --legit-dir data\raw\spamassassin\easy_ham data\raw\spamassassin\hard_ham data\raw\kaggle\ceas08\legitimate data\raw\kaggle\spamassassin-kaggle\legitimate `
+  --legit-mailbox data\raw\mailbox data\raw\legit-mailboxes `
+  --legit-until 2026-01-01 --replay-history --calibration sigmoid --split temporal --seeds 7,8,9
+
+.\.venv\Scripts\python.exe -m training.evaluate_modern `
+  --model models\<candidate-tag> `
+  --mailbox data\raw\mailbox-second `
+  --phish-dir ..\.tmp\nazario-holdout-2024-2025 `
+  --phish-since 2024-01-01 --phish-until 2026-01-01 `
+  --replay-history --out reports\modern-candidate
+```
+
+*(Add `--public-legit-mbox` if `--legit-dir` includes public mailing-list `.mbox` archives such as Apache, Kernel, or IETF, and pass every personal mailbox path to `scripts/release_model.py --mailbox ... --allow-personal-data` before publishing.)*
 
 ---
 

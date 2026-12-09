@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -16,6 +17,7 @@ from app.db.models import Analysis, EmailRaw, Explanation, FeatureValue, new_id
 from app.explain.reasons import build_reasons, fallback_reason
 from app.explain.shap_engine import contributions
 from app.features.common import DomainAgeProvider, ExtractionContext, NullDomainAge, ProfileData
+from app.features.domain_age import CachedRdapDomainAge
 from app.features.behavioral_features import update_profile
 from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, extract_all
 from app.ingestion.email_parser import parse_email
@@ -50,6 +52,21 @@ def add_baseline(db: Session, settings: Settings, user_id: str, raw: bytes,
     return BaselineResult(sender=sender, message_count=prof.message_count)
 
 
+@lru_cache(maxsize=4)
+def _rdap_provider(cache_path: str, timeout_sec: float, ttl_hours: int) -> CachedRdapDomainAge:
+    return CachedRdapDomainAge(cache_path=cache_path, timeout_sec=timeout_sec, ttl_hours=ttl_hours)
+
+
+def default_domain_age_provider(settings: Settings) -> DomainAgeProvider:
+    if not settings.domain_age_enabled:
+        return NullDomainAge()
+    return _rdap_provider(
+        str(settings.domain_age_cache_path),
+        settings.domain_age_timeout_sec,
+        settings.domain_age_ttl_hours,
+    )
+
+
 def analyze(db: Session, settings: Settings, bundle: ModelBundle, user_id: str, raw: bytes,
             domain_age: DomainAgeProvider | None = None, now: datetime | None = None,
             user_token: str | None = None) -> Analysis:
@@ -57,7 +74,7 @@ def analyze(db: Session, settings: Settings, bundle: ModelBundle, user_id: str, 
     parsed = parse_email(raw)
     sender = parsed.from_addr or "unknown"
     profile = repo.load_profile(db, user_id, sender)
-    ctx = ExtractionContext(domain_age=domain_age or NullDomainAge(), profile=profile,
+    ctx = ExtractionContext(domain_age=domain_age or default_domain_age_provider(settings), profile=profile,
                             min_history=settings.min_history_messages, now=now)
     fx = extract_all(parsed, ctx)
 
@@ -140,7 +157,7 @@ def build_features(db: Session, settings: Settings, user_id: str, raw: bytes,
     parsed = parse_email(raw)
     sender = parsed.from_addr or "unknown"
     profile = repo.load_sender_profile(db, user_id, sender)
-    ctx = ExtractionContext(domain_age=domain_age or NullDomainAge(), profile=profile,
+    ctx = ExtractionContext(domain_age=domain_age or default_domain_age_provider(settings), profile=profile,
                             min_history=settings.min_history_messages, now=now)
     fx = extract_all(parsed, ctx)
     return fx.values

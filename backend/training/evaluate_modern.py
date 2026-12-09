@@ -25,6 +25,7 @@ import joblib
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
 from app.core.config import Settings
+from app.features.domain_age import CachedRdapDomainAge, HistoricalDomainAge
 from app.features.feature_vector import FEATURE_NAMES
 from app.ml.registry import ModelBundle, load_active, load_model_dir
 from app.scoring.risk_bands import band_for, to_score
@@ -341,7 +342,7 @@ def _path_ids(path: Path) -> set[str]:
 
 
 def ham_leakage(meta: dict, eval_mailbox: str, since: datetime | None, until: datetime | None) -> str:
-    """Is the evaluation mailbox disjoint from the mailbox the model trained on?
+    """Is the evaluation mailbox disjoint from the mailbox(es) the model trained on?
 
     'distinct' - the model trained on a different mailbox, so the two cannot share messages.
     'clear'    - same source, but the training dates fall outside the evaluation window.
@@ -354,12 +355,15 @@ def ham_leakage(meta: dict, eval_mailbox: str, since: datetime | None, until: da
     because a directory load reads every mbox beneath it.
     """
     training = (meta or {}).get("training") or {}
-    trained_id = training.get("legit_mailbox_id")
+    trained_ids = training.get("legit_mailbox_ids") or (
+        [training["legit_mailbox_id"]] if training.get("legit_mailbox_id") else []
+    )
     trained_scope = training.get("legit_mailbox_scope")
-    if not trained_id:
+    if not trained_ids:
         return "unknown"
     eval_path = Path(eval_mailbox)
-    if trained_id in corpus.path_digests(eval_path):
+    eval_digests = corpus.path_digests(eval_path)
+    if any(tid in eval_digests for tid in trained_ids):
         return leakage_check(meta, since, until, "legit_mailbox_min_date", "legit_mailbox_max_date")
     if trained_scope == "file" and eval_path.is_dir():
         # The evaluated directory may contain the file the model trained on.
@@ -554,6 +558,10 @@ def main(argv=None) -> dict:
     ap.add_argument("--allow-unknown-provenance", action="store_true",
                     help="score even when the model carries no training provenance, so the window cannot be "
                          "proven disjoint. The result is unverified, not clean")
+    ap.add_argument("--replay-history", action="store_true",
+                    help="replay sender history chronologically when loading the evaluation mailbox")
+    ap.add_argument("--rdap-cache", default=None,
+                    help="optional SQLite RDAP cache DB (offline mode) for historical domain-age evaluation")
     ap.add_argument("--out", default="reports/modern")
     args = ap.parse_args(argv)
 
@@ -573,7 +581,8 @@ def main(argv=None) -> dict:
     if not mailbox_path.exists():
         raise SystemExit(f"Mailbox not found: {mailbox_path}")
     mailbox_stats: dict = {}
-    mailbox_samples = corpus.load_mailbox(mailbox_path, label=0, stats=mailbox_stats)
+    mailbox_samples = corpus.load_mailbox(mailbox_path, label=0, stats=mailbox_stats,
+                                          replay_history=args.replay_history)
     if args.mailbox_since or args.mailbox_until:
         # One rule for both sides: a message with no date cannot be placed in time, so it is dropped
         # whenever a window is requested and counted in the report.
@@ -581,6 +590,10 @@ def main(argv=None) -> dict:
     if not mailbox_samples:
         raise SystemExit(f"No mailbox messages in the requested window at {mailbox_path} "
                          f"(window {args.mailbox_since} to {args.mailbox_until})")
+    if args.rdap_cache:
+        rdap = CachedRdapDomainAge(cache_path=args.rdap_cache, offline=True)
+        for s in mailbox_samples:
+            s.domain_age = HistoricalDomainAge(rdap, corpus.parse_date(s.date))
     Xh, yh, gh, ph_raw, ph, sh = score_samples(bundle, mailbox_samples)
 
     phish_samples = []
@@ -591,6 +604,10 @@ def main(argv=None) -> dict:
     if not phish_samples:
         raise SystemExit(f"No phishing messages in the requested window at {phish_path} "
                          f"(window {args.phish_since} to {args.phish_until})")
+    if args.rdap_cache:
+        rdap = CachedRdapDomainAge(cache_path=args.rdap_cache, offline=True)
+        for s in phish_samples:
+            s.domain_age = HistoricalDomainAge(rdap, corpus.parse_date(s.date))
 
     training = bundle.meta.get("training") or {}
     report = {
