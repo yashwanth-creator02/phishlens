@@ -396,6 +396,8 @@
   },
   "out_of_sample": {
     "description": "Unseen second Gmail mailbox (3,240 ham) + Nazario 2024-2025 phishing (787 phish)",
+    "measured_on": "unseen second Gmail mailbox (3,240 ham) and Nazario 2024-2025 phishing (787 phish)",
+    "threshold": "p >= 0.50",
     "legit_count": 3240,
     "phish_count": 787,
     "recall": 0.606,
@@ -405,10 +407,16 @@
     "roc_auc": 0.973,
     "pr_auc": 0.916,
     "band_boundary": {
-      "threshold": 0.17,
+      "threshold": "score > 17 (p >= 0.18)",
       "fpr": 0.01,
       "recall": 0.732,
       "f1_pooled": 0.825
+    },
+    "friend_holdout_2026": {
+      "measured_on": "contributor 2026+ mailbox holdout (2,342 ham)",
+      "fpr": 0.001,
+      "band_fpr": 0.004,
+      "domain_macro_fpr": 0.017
     },
     "source": "docs/22-training-methodology-and-measurements.md"
   }

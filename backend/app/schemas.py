@@ -79,6 +79,8 @@ class ModelInfo(BaseModel):
     ensemble: dict | None = None
     # Validation-derived FPR-budget thresholds (kept beside product band thresholds).
     operating_points: dict | None = None
+    # Active server risk-band cutoffs (LOW <= low_max, HIGH >= high_min).
+    band_thresholds: dict | None = None
     # Measured on mail outside the training corpora. The model card shows it beside the training
     # test-split figures, because those describe the corpus, not real mail.
     out_of_sample: dict | None = None

@@ -39,7 +39,7 @@ const fullModel: ModelInfo = {
     {
       name: "logistic_regression",
       selected: false,
-      calibration: "isotonic on the validation split",
+      calibration: "sigmoid on the validation split",
       params: { max_iter: 2000, class_weight: "balanced" },
       test: {
         accuracy: 0.912,
@@ -56,7 +56,7 @@ const fullModel: ModelInfo = {
     {
       name: "random_forest",
       selected: false,
-      calibration: "isotonic on the validation split",
+      calibration: "sigmoid on the validation split",
       params: { n_estimators: 300, max_depth: 12 },
       test: {
         accuracy: 0.951,
@@ -73,7 +73,7 @@ const fullModel: ModelInfo = {
     {
       name: "extra_trees",
       selected: false,
-      calibration: "isotonic on the validation split",
+      calibration: "sigmoid on the validation split",
       params: { n_estimators: 300 },
       test: {
         accuracy: 0.949,
@@ -90,7 +90,7 @@ const fullModel: ModelInfo = {
     {
       name: "hist_gradient_boosting",
       selected: false,
-      calibration: "isotonic on the validation split",
+      calibration: "sigmoid on the validation split",
       params: { max_iter: 300, max_depth: 4 },
       test: {
         accuracy: 0.962,
@@ -107,7 +107,7 @@ const fullModel: ModelInfo = {
     {
       name: "xgboost",
       selected: true,
-      calibration: "isotonic on the validation split",
+      calibration: "sigmoid on the validation split",
       params: { n_estimators: 300, max_depth: 4 },
       test: {
         accuracy: 0.966,
@@ -144,15 +144,17 @@ const fullModel: ModelInfo = {
     },
     paired_vs_selected: { a_right_only: 42, b_right_only: 29, p_value: 0.1604 },
   },
+  band_thresholds: { low_max: 17, high_min: 76 },
   out_of_sample: {
     measured_on: "unseen second mailbox and Nazario 2024-2025",
     threshold: "p >= 0.50",
     recall: 0.812,
     fpr: 0.024,
     f1_pooled: 0.855,
+    domain_macro_fpr: 0.049,
     roc_auc: 0.971,
     pr_auc: 0.921,
-    band_boundary: { threshold: "p >= 0.29", recall: 0.831, fpr: 0.032 },
+    band_boundary: { threshold: "score > 17 (p >= 0.18)", recall: 0.831, fpr: 0.032, f1_pooled: 0.825 },
     source: "docs/22-training-methodology-and-measurements.md",
   },
 };
@@ -178,9 +180,13 @@ describe("ModelPage", () => {
     // Ensemble evaluation-only summary
     expect(screen.getByText("Ensemble aggregate (eval only)")).toBeInTheDocument();
     expect(screen.getByText(/0\.1604/)).toBeInTheDocument();
-    // Dynamic out-of-sample figures (not stale hardcoded 75% / 1.8%)
+    // Dynamic out-of-sample figures and server thresholds
     expect(screen.getByText(/81\.2%/)).toBeInTheDocument();
     expect(screen.getByText(/2\.4%/)).toBeInTheDocument();
+    expect(screen.getByText("domain_macro_fpr (band)")).toBeInTheDocument();
+    expect(screen.getByText("LOW (0 - 17)")).toBeInTheDocument();
+    expect(screen.getByText("HIGH (76 - 100)")).toBeInTheDocument();
+    expect(screen.getByText(/sigmoid-calibrated on validation/i)).toBeInTheDocument();
 
     // Measured out of sample is primary; internal training metrics are folded in a collapsed dropdown
     expect(screen.getByText("Measured out of sample")).toBeInTheDocument();

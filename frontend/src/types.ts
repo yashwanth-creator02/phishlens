@@ -67,15 +67,29 @@ export interface ModelInfo {
     };
   } | null;
   operating_points?: Record<string, unknown> | null;
+  band_thresholds?: { low_max: number; high_min: number } | null;
   out_of_sample?: {
+    description?: string;
     measured_on?: string;
     threshold?: string;
     recall?: number;
     fpr?: number;
     f1_pooled?: number;
+    domain_macro_fpr?: number;
     roc_auc?: number;
     pr_auc?: number;
-    band_boundary?: { threshold?: string; recall?: number; fpr?: number } | null;
+    band_boundary?: {
+      threshold?: string | number;
+      recall?: number;
+      fpr?: number;
+      f1_pooled?: number;
+    } | null;
+    friend_holdout_2026?: {
+      measured_on?: string;
+      fpr?: number;
+      band_fpr?: number;
+      domain_macro_fpr?: number;
+    } | null;
     source?: string;
   } | null;
 }
