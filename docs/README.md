@@ -27,6 +27,8 @@ minutes. The table below is the full set, for when you need the detail.
 | 21 | [**Modern corpus evaluation**](21-modern-corpus-evaluation-plan.md) | **measured** failure of the corpora model on modern mail, the ablation that ruled out the obvious cause, the promotion gates, and the mailbox-training decision |
 | 22 | [**Training methodology and measurements**](22-training-methodology-and-measurements.md) | the shortcut test and what it found, the temporal split, the validation-set operating points, the seed sweep, the confidence intervals, and what is **not** tested |
 | 23 | [**Cloudflare email forwarding**](23-cloudflare-email-forwarding.md) | Inbound email forwarding setup with Cloudflare Email Routing and Worker integration |
+| 24 | [**Local base-model inquiry & setup**](24-local-base-model-inquiry-and-setup.md) | `Project Base Model Inquiry` notes, laptop hardware fit, `deberta-v3-small` install steps, and local vs. cloud rules |
+| 25 | [**How PhishLens was built (plain English)**](25-how-phishlens-was-built-plain-english.md) | Beginner-friendly glossary, what was built and measured, and why each decision was taken |
 | - | [File inventory](FILE_INVENTORY.md) | what each tracked path is for |
 | - | [Dataset card](datasets/README.md) | corpus sources, licences, fetch command, split rules |
 | - | [Decision log (ADRs)](decisions/) | why each important choice was made |
