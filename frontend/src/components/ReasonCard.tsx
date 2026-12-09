@@ -9,6 +9,7 @@ const GROUP_LABEL: Record<string, string> = {
   action: "Requested action",
   attachment: "Attachments",
   behaviour: "Sender history",
+  nlp: "Text model",
   model: "Overall pattern",
 };
 

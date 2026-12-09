@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     domain_age_timeout_sec: float = 1.5
     domain_age_ttl_hours: int = 168
 
+    # opt-in local transformer text scorer (never set on Render's 512 MB tier)
+    text_model_dir: Path | None = None
+
     @property
     def cors_origin_list(self) -> list[str]:
         origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]

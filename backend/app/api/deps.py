@@ -51,6 +51,6 @@ def current_user(authorization: str | None = Header(default=None),
 
 def active_model(settings: Settings = Depends(get_settings)) -> ModelBundle:
     try:
-        return load_active(settings.model_dir)
+        return load_active(settings.model_dir, text_model_dir=settings.text_model_dir)
     except ModelNotAvailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc

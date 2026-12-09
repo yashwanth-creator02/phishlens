@@ -17,7 +17,7 @@ from typing import Any
 import joblib
 import numpy as np
 
-from app.features.feature_vector import FEATURE_NAMES
+from app.features.feature_vector import FEATURE_NAMES, HYBRID_FEATURE_NAMES
 
 
 class ModelNotAvailable(RuntimeError):
@@ -74,6 +74,14 @@ class ModelBundle:
     def version_tag(self) -> str:
         return self.meta["version_tag"]
 
+    @property
+    def feature_names(self) -> list[str]:
+        return list(self.meta.get("feature_names", FEATURE_NAMES))
+
+    @property
+    def is_hybrid(self) -> bool:
+        return self.feature_names == HYBRID_FEATURE_NAMES
+
     def predict(self, vector: list[float]) -> tuple[float, float]:
         x = np.asarray([vector], dtype=float)
         p_raw = float(self.model.predict_proba(x)[0, 1])
@@ -97,7 +105,7 @@ def load_model_dir(d: Path) -> ModelBundle:
         raise ModelNotAvailable(
             f"No trained model found in {d}. Run `make train-demo` (synthetic data) or training/train.py.")
     meta = json.loads(meta_path.read_text())
-    if meta["feature_names"] != FEATURE_NAMES:
+    if meta["feature_names"] not in (FEATURE_NAMES, HYBRID_FEATURE_NAMES):
         raise ModelNotAvailable(
             "The model was trained with a different feature set than the running code "
             "(train/serve skew). Retrain the model.")
@@ -107,7 +115,7 @@ def load_model_dir(d: Path) -> ModelBundle:
     return ModelBundle(model=model, calibrator=cal, meta=meta, background=bg)
 
 
-def load_active(model_dir: Path) -> ModelBundle:
+def load_active(model_dir: Path, text_model_dir: Path | None = None) -> ModelBundle:
     d = Path(model_dir) / "active"
     meta_path = d / "meta.json"
     if not meta_path.exists():
@@ -117,10 +125,17 @@ def load_active(model_dir: Path) -> ModelBundle:
     with _lock:
         hit = _cache.get(str(d))
         if hit and hit[0] == mtime:
-            return hit[1]
-        bundle = load_model_dir(d)
-        _cache[str(d)] = (mtime, bundle)
-        return bundle
+            bundle = hit[1]
+        else:
+            bundle = load_model_dir(d)
+            _cache[str(d)] = (mtime, bundle)
+    if bundle.is_hybrid and text_model_dir is None:
+        raise ModelNotAvailable(
+            "The active hybrid model requires PHISHLENS_TEXT_MODEL_DIR to be configured.")
+    if not bundle.is_hybrid and text_model_dir is not None:
+        raise ModelNotAvailable(
+            "PHISHLENS_TEXT_MODEL_DIR is configured, but the active model expects 65 features (train/serve skew).")
+    return bundle
 
 
 def clear_cache() -> None:

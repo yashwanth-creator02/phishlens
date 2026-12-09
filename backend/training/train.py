@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import tempfile
 import time
 from datetime import UTC, datetime
 from math import isfinite
@@ -31,10 +32,19 @@ from sklearn.model_selection import GroupShuffleSplit
 from xgboost import XGBClassifier
 
 from app.features.domain_age import CachedRdapDomainAge, HistoricalDomainAge
-from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, GROUPS
+from app.features.feature_vector import (
+    FEATURE_GROUP,
+    FEATURE_NAMES,
+    GROUPS,
+    HYBRID_FEATURE_GROUP,
+    HYBRID_FEATURE_NAMES,
+    HYBRID_GROUPS,
+)
+from app.features.nlp_scorer import DebertaTextScorer
 from app.ml.registry import SigmoidCalibrator
 
 from . import corpus, synthetic
+from .train_text_encoder import build_nlp_feature_columns, extract_sample_texts, generate_oof_scores
 
 REASON_MIN = {"xgboost": 0.10, "logistic_regression": 0.10, "random_forest": 0.02,
               "extra_trees": 0.02, "hist_gradient_boosting": 0.10}
@@ -362,7 +372,15 @@ def main(argv=None) -> dict:
                     help="comma separated seeds to sweep, e.g. 7,8,9. The first one is the published candidate")
     ap.add_argument("--out", default="models")
     ap.add_argument("--reports", default="reports")
+    ap.add_argument("--train-text-encoder", action="store_true",
+                    help="fine-tune microsoft/deberta-v3-small via fit-only GroupKFold OOF into a 67-feature hybrid")
+    ap.add_argument("--text-model", default=None,
+                    help="use an existing fine-tuned text encoder directory for 67-feature hybrid scoring")
+    ap.add_argument("--text-oof-splits", type=int, default=3,
+                    help="number of GroupKFold OOF splits for --train-text-encoder")
     args = ap.parse_args(argv)
+    if args.train_text_encoder and args.text_model:
+        raise SystemExit("pass at most one of --train-text-encoder and --text-model")
     t0 = time.time()
 
     phish_dirs = [Path(d) for d in (args.phish_dir or [])]
@@ -528,15 +546,54 @@ def main(argv=None) -> dict:
         keep = ~taint
         print(f"Excluding {int(taint.sum())} messages with sender domain spamassassin.taint.org (corpus artefact).")
         X, y, groups = X[keep], y[keep], groups[keep]
+        samples = [s for s, k in zip(samples, keep) if k]
         dates = [d for d, k in zip(dates, keep) if k]
         if personal is not None:
             personal = personal[keep]
     provenance["n_dropped_taint"] = int(taint.sum())
     provenance["n_samples_after_filter"] = int(len(y))
 
+    seeds = [int(s) for s in (args.seeds or str(args.seed)).split(",") if s.strip()]
+    if args.train_text_encoder and len(seeds) > 1:
+        raise SystemExit("--train-text-encoder requires a single seed so OOF folds never leak across seeds")
+
+    is_hybrid = bool(args.train_text_encoder or args.text_model)
+    feature_names = HYBRID_FEATURE_NAMES if is_hybrid else FEATURE_NAMES
+    feature_group = HYBRID_FEATURE_GROUP if is_hybrid else FEATURE_GROUP
+    groups_list = HYBRID_GROUPS if is_hybrid else GROUPS
+
+    staged_encoder_dir: tempfile.TemporaryDirectory | None = None
+    if args.train_text_encoder:
+        if args.split == "temporal":
+            fit_for_nlp, _, _ = split_temporal(groups, dates)
+        else:
+            fit_for_nlp, _, _ = split_grouped(groups, seeds[0])
+        staged_encoder_dir = tempfile.TemporaryDirectory(prefix="phishlens_enc_")
+        texts = extract_sample_texts(samples)
+        probs = generate_oof_scores(
+            texts,
+            y,
+            groups,
+            fit_for_nlp,
+            n_splits=args.text_oof_splits,
+            encoder_out_dir=Path(staged_encoder_dir.name),
+            seed=seeds[0],
+        )
+        X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
+    elif args.text_model:
+        from app.ingestion.email_parser import parse_email
+        texts = extract_sample_texts(samples)
+        pairs = []
+        for s in samples:
+            parsed = parse_email(s.raw)
+            pairs.append((parsed.subject, parsed.text_body))
+        scorer = DebertaTextScorer(args.text_model)
+        raw_probs = scorer.score_batch(pairs)
+        probs = np.asarray([p if p is not None else float("nan") for p in raw_probs], dtype=float)
+        X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
+
     # A seed sweep repeats the whole pipeline with several seeds, so the spread of the
     # result is known instead of one number from one split.
-    seeds = [int(s) for s in (args.seeds or str(args.seed)).split(",") if s.strip()]
     runs = []
     for seed in seeds:
         run = fit_and_evaluate(X, y, groups, dates, seed, args.split, args.calibration)
@@ -596,15 +653,15 @@ def main(argv=None) -> dict:
                   f"(the shipped bands are a product decision; see docs/21)")
 
     # "existing approach" baseline (simplified re-implementation): URL-only random forest
-    url_idx = [i for i, n in enumerate(FEATURE_NAMES) if FEATURE_GROUP[n] == "url"]
+    url_idx = [i for i, n in enumerate(feature_names) if feature_group[n] == "url"]
     base = RandomForestClassifier(n_estimators=300, max_depth=12, min_samples_leaf=2, class_weight="balanced",
                                   n_jobs=-1, random_state=args.seed).fit(Xf[:, url_idx], yf)
     results_test["baseline_url_only_rf"] = metrics(yt, base.predict_proba(Xt[:, url_idx])[:, 1])
 
     # ablation (XGBoost): drop one feature group at a time
     ablation = {}
-    for g in GROUPS:
-        keep = [i for i, n in enumerate(FEATURE_NAMES) if FEATURE_GROUP[n] != g]
+    for g in groups_list:
+        keep = [i for i, n in enumerate(feature_names) if feature_group[n] != g]
         m = make_models(yf, args.seed)["xgboost"].fit(Xf[:, keep], yf)
         mm = metrics(yt, m.predict_proba(Xt[:, keep])[:, 1])
         ablation[g] = {"f1_macro": mm["f1_macro"], "roc_auc": mm["roc_auc"]}
@@ -657,7 +714,7 @@ def main(argv=None) -> dict:
         for name, m in chosen["models"].items()
     ]
     meta = {"version_tag": tag, "algorithm": best, "trained_at": datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="seconds"),
-            "feature_names": FEATURE_NAMES, "data_source": data_source, "n_samples": int(len(y)),
+            "feature_names": feature_names, "data_source": data_source, "n_samples": int(len(y)),
             "split": {"fit": len(fit), "validation": len(val), "test": len(test), "mode": args.split},
             "operating_points": ops,
             "ensemble": {"members": list(chosen["models"]), "aggregation": "mean of calibrated probabilities",
@@ -670,6 +727,18 @@ def main(argv=None) -> dict:
             "candidates": candidate_meta,
             "reason_min_contribution": REASON_MIN.get(best, 0.10), "fpr_ceiling": FPR_CEILING,
             "metrics": {k: float(v) for k, v in selected_test.items() if not k in ("tn", "fp", "fn", "tp")}}
+    if is_hybrid:
+        meta["text_encoder"] = {
+            "base_model": "microsoft/deberta-v3-small",
+            "max_length": 256,
+            "oof_splits": args.text_oof_splits if args.train_text_encoder else None,
+        }
+    if staged_encoder_dir is not None:
+        enc_dest = out / "text_encoder"
+        if enc_dest.exists():
+            shutil.rmtree(enc_dest)
+        shutil.copytree(staged_encoder_dir.name, enc_dest)
+        staged_encoder_dir.cleanup()
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     active = Path(args.out) / "active"
     if args.activate:

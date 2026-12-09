@@ -117,7 +117,7 @@ def _decodings(blob: bytes) -> list[str]:
 
 
 def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None,
-          include_members: bool = False) -> dict:
+          include_members: bool = False, include_text_encoder: bool = False) -> dict:
     findings: list[dict] = []
     checked: list[str] = []
     tokens = tokens or set()
@@ -127,6 +127,9 @@ def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None,
         rel = path.relative_to(model_dir)
         # Evaluation-only member models live under members/ and are never copied into release/model/.
         if not include_members and "members" in rel.parts:
+            continue
+        # Pretrained tokenizer vocabularies contain common English subwords; still audit config.json.
+        if not include_text_encoder and "text_encoder" in rel.parts and path.name != "config.json":
             continue
         checked.append(path.name)
         blob = path.read_bytes()

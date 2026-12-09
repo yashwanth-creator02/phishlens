@@ -153,6 +153,16 @@ def _behaviour(v, ev):
     return {"detail": "; ".join(d[:2])} if d else None
 
 
+def _nlp_semantic(v, ev):
+    if v.get("nlp_score_missing", 1.0) != 0.0:
+        return None
+    if v.get("nlp_phish_prob", 0.0) < 0.5:
+        return None
+    if not (ev.get("nlp") or {}).get("has_text"):
+        return None
+    return {}
+
+
 RULES: list[Rule] = [
     Rule("link_text_mismatch", "url", ("link_text_mismatch", "link_text_mismatch_count"),
          "The link text shows {shown}, but the link actually opens {actual}.", _link_mismatch),
@@ -205,4 +215,7 @@ RULES: list[Rule] = [
     Rule("behaviour_change", "behaviour",
          ("new_sending_domain", "replyto_changed", "new_link_domain", "urgency_deviation", "text_style_distance"),
          "This message differs from earlier messages from this sender: {detail}.", _behaviour),
+    Rule("nlp_semantic_risk", "nlp", ("nlp_phish_prob",),
+         "The message wording and context closely match phishing patterns identified by the text model.",
+         _nlp_semantic),
 ]

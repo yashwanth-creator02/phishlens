@@ -27,19 +27,33 @@ from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_s
 from app.core.config import Settings
 from app.features.domain_age import CachedRdapDomainAge, HistoricalDomainAge
 from app.features.feature_vector import FEATURE_NAMES
+from app.features.nlp_scorer import DebertaTextScorer
+from app.ingestion.email_parser import parse_email
 from app.ml.registry import ModelBundle, load_active, load_model_dir
 from app.scoring.risk_bands import band_for, to_score
 
 from . import corpus
 from .corpus import date_range, in_window, parse_cli_date, parse_date
 from .synthetic import Sample, samples_to_matrix
+from .train_text_encoder import build_nlp_feature_columns, extract_sample_texts
 
 DEFAULT_PHISH_SINCE = "2015-01-01"
 DEFAULT_PHISH_UNTIL = "2024-01-01"
 
 
-def score_samples(bundle: ModelBundle, samples: list[Sample]):
+def score_samples(bundle: ModelBundle, samples: list[Sample], text_scorer: DebertaTextScorer | None = None):
     X, y, groups = samples_to_matrix(samples)
+    if bundle.is_hybrid:
+        if text_scorer is None:
+            raise SystemExit("Hybrid model requires a text encoder (--text-model or <model>/text_encoder)")
+        texts = extract_sample_texts(samples)
+        pairs = []
+        for s in samples:
+            parsed = parse_email(s.raw)
+            pairs.append((parsed.subject, parsed.text_body))
+        raw_probs = text_scorer.score_batch(pairs)
+        probs = np.asarray([p if p is not None else float("nan") for p in raw_probs], dtype=float)
+        X = np.hstack([X, build_nlp_feature_columns(texts, probs)])
     p_raw = bundle.model.predict_proba(X)[:, 1]
     p_cal = bundle.calibrator.predict(p_raw) if bundle.calibrator is not None else p_raw
     p_cal = np.clip(np.asarray(p_cal, dtype=float), 0.0, 1.0)
@@ -563,10 +577,21 @@ def main(argv=None) -> dict:
     ap.add_argument("--rdap-cache", default=None,
                     help="optional SQLite RDAP cache DB (offline mode) for historical domain-age evaluation")
     ap.add_argument("--out", default="reports/modern")
+    ap.add_argument("--text-model", default=None,
+                    help="fine-tuned text encoder directory (defaults to <model>/text_encoder for hybrid models)")
     args = ap.parse_args(argv)
 
     settings = Settings()
-    bundle = load_model_dir(Path(args.model)) if args.model else load_active(Path(args.model_dir))
+    model_path = Path(args.model) if args.model else Path(args.model_dir) / "active"
+    bundle = load_model_dir(model_path)
+    text_scorer: DebertaTextScorer | None = None
+    if bundle.is_hybrid:
+        enc_path = Path(args.text_model) if args.text_model else model_path / "text_encoder"
+        if not enc_path.exists():
+            raise SystemExit(f"Hybrid model requires text encoder at {enc_path}; pass --text-model")
+        text_scorer = DebertaTextScorer(enc_path)
+    elif args.text_model:
+        raise SystemExit("--text-model passed, but the target model uses 65 features")
     since = _cli_date(args.phish_since, "--phish-since")
     until = _cli_date(args.phish_until, "--phish-until")
     m_since = _cli_date(args.mailbox_since, "--mailbox-since")
@@ -594,7 +619,7 @@ def main(argv=None) -> dict:
         rdap = CachedRdapDomainAge(cache_path=args.rdap_cache, offline=True)
         for s in mailbox_samples:
             s.domain_age = HistoricalDomainAge(rdap, corpus.parse_date(s.date))
-    Xh, yh, gh, ph_raw, ph, sh = score_samples(bundle, mailbox_samples)
+    Xh, yh, gh, ph_raw, ph, sh = score_samples(bundle, mailbox_samples, text_scorer=text_scorer)
 
     phish_samples = []
     phish_path = Path(args.phish_dir)
@@ -639,7 +664,7 @@ def main(argv=None) -> dict:
     }
     Xp = None
     if phish_samples:
-        Xp, yp, gp, pp_raw, pp, sp = score_samples(bundle, phish_samples)
+        Xp, yp, gp, pp_raw, pp, sp = score_samples(bundle, phish_samples, text_scorer=text_scorer)
         report["phish"] = {
             "path": str(args.phish_dir), "window": {"since": args.phish_since, "until": args.phish_until},
             "date_range": _date_range(phish_samples), "count": len(phish_samples),

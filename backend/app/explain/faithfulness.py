@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from app.features.feature_vector import FEATURE_NAMES
 from app.ml.registry import ModelBundle
 
 
@@ -23,7 +22,7 @@ def reference_values(bundle: ModelBundle) -> np.ndarray:
     """
     if bundle.background is not None and len(bundle.background):
         return np.asarray(bundle.background, dtype=float).mean(axis=0)
-    return np.zeros(len(FEATURE_NAMES))
+    return np.zeros(len(bundle.feature_names))
 
 
 def deletion_check(bundle: ModelBundle, vector: list[float], cited_features: list[str],
@@ -41,9 +40,10 @@ def deletion_check(bundle: ModelBundle, vector: list[float], cited_features: lis
     edge can be moved by deleting almost anything, and a saturated score can be moved by nothing at all,
     so the cited features only mean something if they matter more than a random pick.
     """
+    names = bundle.feature_names
     x = np.asarray([vector], dtype=float)
     ref = reference_values(bundle)
-    idx = [FEATURE_NAMES.index(f) for f in cited_features if f in FEATURE_NAMES]
+    idx = [names.index(f) for f in cited_features if f in names]
     raw_before, cal_before = bundle.predict(x[0].tolist())
 
     def drop_with(dropped_idx: list[int]) -> tuple[float, float]:
@@ -56,7 +56,7 @@ def deletion_check(bundle: ModelBundle, vector: list[float], cited_features: lis
     rng = np.random.default_rng(seed)
     random_drops = []
     for _ in range(n_random):
-        pick = rng.choice(len(FEATURE_NAMES), size=len(idx), replace=False).tolist()
+        pick = rng.choice(len(names), size=len(idx), replace=False).tolist()
         random_drops.append(drop_with(pick)[0])
     random_mean = float(np.mean(random_drops)) if random_drops else 0.0
     random_max = float(np.max(random_drops)) if random_drops else 0.0

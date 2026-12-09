@@ -19,9 +19,10 @@ from app.explain.shap_engine import contributions
 from app.features.common import DomainAgeProvider, ExtractionContext, NullDomainAge, ProfileData
 from app.features.domain_age import CachedRdapDomainAge
 from app.features.behavioral_features import update_profile
-from app.features.feature_vector import FEATURE_GROUP, FEATURE_NAMES, extract_all
+from app.features.feature_vector import HYBRID_FEATURE_GROUP, extract_all
+from app.features.nlp_scorer import DebertaTextScorer, NullTextScorer, TextRiskScorer
 from app.ingestion.email_parser import parse_email
-from app.ml.registry import ModelBundle
+from app.ml.registry import ModelBundle, ModelNotAvailable
 from app.scoring.risk_bands import band_for, to_score
 from app.services.raw_storage import delete_raw_email, purge_raw_emails, store_raw_email
 
@@ -67,6 +68,14 @@ def default_domain_age_provider(settings: Settings) -> DomainAgeProvider:
     )
 
 
+def _text_scorer_for(settings: Settings, bundle: ModelBundle) -> TextRiskScorer:
+    if not bundle.is_hybrid:
+        return NullTextScorer()
+    if not settings.text_model_dir:
+        raise ModelNotAvailable("The active hybrid model requires PHISHLENS_TEXT_MODEL_DIR to be configured.")
+    return DebertaTextScorer(settings.text_model_dir)
+
+
 def analyze(db: Session, settings: Settings, bundle: ModelBundle, user_id: str, raw: bytes,
             domain_age: DomainAgeProvider | None = None, now: datetime | None = None,
             user_token: str | None = None) -> Analysis:
@@ -75,8 +84,9 @@ def analyze(db: Session, settings: Settings, bundle: ModelBundle, user_id: str, 
     sender = parsed.from_addr or "unknown"
     profile = repo.load_profile(db, user_id, sender)
     ctx = ExtractionContext(domain_age=domain_age or default_domain_age_provider(settings), profile=profile,
-                            min_history=settings.min_history_messages, now=now)
-    fx = extract_all(parsed, ctx)
+                            min_history=settings.min_history_messages, now=now,
+                            text_scorer=_text_scorer_for(settings, bundle))
+    fx = extract_all(parsed, ctx, include_nlp=bundle.is_hybrid)
 
     p_raw, p_cal = bundle.predict(fx.vector)
     score = to_score(p_cal)
@@ -98,8 +108,8 @@ def analyze(db: Session, settings: Settings, bundle: ModelBundle, user_id: str, 
         links=[{"href": l.href, "text": l.text} for l in parsed.links[:50]],
         attachments=[{"filename": x.filename, "content_type": x.content_type, "size": x.size, "sha256": x.sha256}
                      for x in parsed.attachments])
-    a.features = [FeatureValue(analysis_id=aid, name=n, group=FEATURE_GROUP[n], value=v, contribution=contribs.get(n, 0.0))
-                  for n, v in zip(FEATURE_NAMES, fx.vector)]
+    a.features = [FeatureValue(analysis_id=aid, name=n, group=HYBRID_FEATURE_GROUP[n], value=v, contribution=contribs.get(n, 0.0))
+                  for n, v in zip(bundle.feature_names, fx.vector)]
     a.explanations = [Explanation(analysis_id=aid, rank=r.rank, rule_key=r.rule_key, group=r.group,
                                   contribution=r.contribution, sentence=r.sentence) for r in reasons]
     db.add(a)

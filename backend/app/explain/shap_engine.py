@@ -10,14 +10,13 @@ from __future__ import annotations
 import numpy as np
 import shap
 
-from app.features.feature_vector import FEATURE_NAMES
 from app.ml.registry import ModelBundle
 
 
 def _explainer(bundle: ModelBundle):
     if bundle._explainer is None:
         if bundle.algorithm == "logistic_regression":
-            bg = bundle.background if bundle.background is not None else np.zeros((1, len(FEATURE_NAMES)))
+            bg = bundle.background if bundle.background is not None else np.zeros((1, len(bundle.feature_names)))
             bundle._explainer = shap.LinearExplainer(bundle.model, bg)
         else:
             bundle._explainer = shap.TreeExplainer(bundle.model)
@@ -31,4 +30,4 @@ def contributions(bundle: ModelBundle, vector: list[float]) -> dict[str, float]:
     if arr.ndim == 3:           # (n, features, classes) in newer SHAP versions
         arr = arr[:, :, 1]
     row = arr[0]
-    return {name: float(v) for name, v in zip(FEATURE_NAMES, row)}
+    return {name: float(v) for name, v in zip(bundle.feature_names, row)}
