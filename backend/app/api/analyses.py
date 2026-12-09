@@ -157,11 +157,13 @@ def my_alias(user: Principal = Depends(current_user), db: Session = Depends(get_
 
 
 @router.get("/model", response_model=ModelInfo)
-def model_info(bundle: ModelBundle = Depends(active_model)) -> ModelInfo:
+def model_info(bundle: ModelBundle = Depends(active_model), settings: Settings = Depends(get_settings)) -> ModelInfo:
     m = bundle.meta
     return ModelInfo(version_tag=m["version_tag"], algorithm=m["algorithm"], trained_at=m.get("trained_at"),
                      metrics=m.get("metrics", {}), data_source=m.get("data_source", "unknown"),
                      n_features=len(m["feature_names"]),
                      n_samples=m.get("n_samples"), split=m.get("split"),
                      candidates=m.get("candidates"), ensemble=m.get("ensemble"),
-                     operating_points=m.get("operating_points"), out_of_sample=m.get("out_of_sample"))
+                     operating_points=m.get("operating_points"),
+                     band_thresholds={"low_max": settings.band_low_max, "high_min": settings.band_high_min},
+                     out_of_sample=m.get("out_of_sample"))

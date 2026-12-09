@@ -147,6 +147,7 @@ def test_model_endpoint(client):
     assert "f1_macro" in m["ensemble"]["test"]
     assert "p_value" in m["ensemble"]["paired_vs_selected"]
     assert "fpr_0.01" in m["operating_points"]
+    assert m["band_thresholds"] == {"low_max": 17, "high_min": 76}
 
 
 def test_released_model_card_reports_the_out_of_sample_measurement():
@@ -157,6 +158,7 @@ def test_released_model_card_reports_the_out_of_sample_measurement():
     oos = meta["out_of_sample"]
     for key in ("recall", "fpr", "f1_pooled", "roc_auc", "pr_auc"):
         assert 0 < oos[key] <= 1, (key, oos[key])
+    assert oos["measured_on"] and oos["threshold"]
     assert oos["recall"] < meta["metrics"]["recall"], "out-of-sample recall must not flatter the test split"
     assert oos["band_boundary"]["threshold"] and oos["source"].startswith("docs/22")
 

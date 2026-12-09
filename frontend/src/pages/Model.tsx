@@ -41,6 +41,18 @@ export default function ModelPage() {
   const hasOutOfSample = Boolean(
     model?.out_of_sample && !model.data_source.startsWith("synthetic"),
   );
+  const lowMax = model?.band_thresholds?.low_max ?? 17;
+  const highMin = model?.band_thresholds?.high_min ?? 76;
+  const oosLabel =
+    model?.out_of_sample?.measured_on ??
+    model?.out_of_sample?.description ??
+    "out-of-sample holdout";
+  const calibrationText = model?.candidates?.[0]?.calibration?.toLowerCase() ?? "";
+  const calibrationMethod = calibrationText.includes("sigmoid")
+    ? "sigmoid"
+    : calibrationText.includes("isotonic")
+      ? "isotonic"
+      : "calibrated";
 
   const trainingMetricsContent = model ? (
     <>
@@ -191,7 +203,7 @@ export default function ModelPage() {
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div className="rounded-lg border border-t-3 border-t-[var(--low)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        LOW (0 - 17)
+                        LOW (0 - {lowMax})
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"
@@ -205,7 +217,7 @@ export default function ModelPage() {
                     </div>
                     <div className="rounded-lg border border-t-3 border-t-[var(--medium)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        MEDIUM (18 - 75)
+                        MEDIUM ({lowMax + 1} - {highMin - 1})
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"
@@ -219,7 +231,7 @@ export default function ModelPage() {
                     </div>
                     <div className="rounded-lg border border-t-3 border-t-[var(--high)] bg-muted/30 p-3">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        HIGH (76 - 100)
+                        HIGH ({highMin} - 100)
                       </div>
                       <div
                         className="mt-1 font-mono text-base font-semibold"
@@ -246,22 +258,23 @@ export default function ModelPage() {
                       <li>
                         That test split is drawn from the same corpora as training and
                         roughly half of it is phishing, while a real inbox is a few
-                        percent phishing. So the precision above is not precision on an
-                        inbox: at a ~2% false-positive rate, mail that is 2% phishing
-                        yields roughly one true alarm for every two false ones.
+                        percent phishing. So precision on a balanced split is not
+                        precision on an inbox, where false alarms scale with total
+                        benign volume.
                         {typeof model.out_of_sample?.recall === "number" &&
                         typeof model.out_of_sample?.fpr === "number"
-                          ? ` On unseen mail (${model.out_of_sample.measured_on ?? "out-of-sample holdout"}), recall is ${(model.out_of_sample.recall * 100).toFixed(1)}% at a ${(model.out_of_sample.fpr * 100).toFixed(1)}% false-positive rate (table at right).`
+                          ? ` On unseen mail (${oosLabel}), recall is ${(model.out_of_sample.recall * 100).toFixed(1)}% at a ${(model.out_of_sample.fpr * 100).toFixed(1)}% false-positive rate (table at right).`
                           : ""}
                       </li>
                     )}
                     {!model.data_source.startsWith("synthetic") && (
                       <li>
-                        Training mixes one primary modern inbox with historical public
+                        Training mixes modern Gmail inboxes with historical public
                         corpora (SpamAssassin 2003, CEAS 2008, Nazario, Nigerian 419).
                         Out-of-sample generalization depends on whether the target
                         mailbox matches English mail and header conventions seen in
-                        evaluation.
+                        evaluation; non-Gmail providers (Outlook/Exchange) remain
+                        untested.
                       </li>
                     )}
                     <li>
@@ -341,15 +354,30 @@ export default function ModelPage() {
                               {fmt(model.out_of_sample.pr_auc)}
                             </td>
                           </tr>
+                          {typeof model.out_of_sample.domain_macro_fpr === "number" && (
+                            <tr className="hover:bg-muted/40">
+                              <td className="px-3 py-2">domain_macro_fpr (band)</td>
+                              <td className="px-3 py-2">
+                                {fmt(model.out_of_sample.domain_macro_fpr)}
+                              </td>
+                            </tr>
+                          )}
                         </tbody>
                       </table>
                     </div>
                     <p className="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                      Measured on {model.out_of_sample.measured_on}. At the{" "}
+                      Measured on {oosLabel}. At the{" "}
                       {model.out_of_sample.band_boundary?.threshold ?? "band"} band
                       boundary it is recall{" "}
                       {fmt(model.out_of_sample.band_boundary?.recall)} at a{" "}
-                      {fmt(model.out_of_sample.band_boundary?.fpr)} false-positive rate.
+                      {fmt(model.out_of_sample.band_boundary?.fpr)} false-positive rate
+                      {typeof model.out_of_sample.band_boundary?.f1_pooled === "number"
+                        ? ` (pooled F1 ${fmt(model.out_of_sample.band_boundary.f1_pooled)})`
+                        : ""}
+                      .
+                      {model.out_of_sample.friend_holdout_2026
+                        ? ` On ${model.out_of_sample.friend_holdout_2026.measured_on ?? "contributor 2026+ holdout"}: FPR@0.5 ${fmt(model.out_of_sample.friend_holdout_2026.fpr)}, FPR@band ${fmt(model.out_of_sample.friend_holdout_2026.band_fpr)} (macro ${fmt(model.out_of_sample.friend_holdout_2026.domain_macro_fpr)}).`
+                        : ""}{" "}
                       Source: {model.out_of_sample.source}.
                     </p>
                     <details className="rounded-lg border bg-muted/20">
@@ -388,9 +416,12 @@ export default function ModelPage() {
               <CardContent className="space-y-4">
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Every candidate shares the same fit, validation, and test partitions,
-                  and each is isotonic-calibrated on validation. Selection picks the
-                  highest validation macro F1 under the false-positive ceiling;
-                  deployment serves only the active model (
+                  and each is{" "}
+                  {calibrationMethod === "calibrated"
+                    ? "calibrated on validation"
+                    : `${calibrationMethod}-calibrated on validation`}
+                  . Selection picks the highest validation macro F1 under the
+                  false-positive ceiling; deployment serves only the active model (
                   <code className="font-mono">{model.algorithm}</code>) so SHAP
                   explanations stay single-path and fast.
                 </p>

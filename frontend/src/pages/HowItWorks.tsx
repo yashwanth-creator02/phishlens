@@ -16,7 +16,7 @@ const STEPS = [
   {
     num: "03",
     title: "Model Scoring & Calibration",
-    body: "Training benchmarks five calibrated classifiers (logistic regression, random forest, extra trees, histogram gradient boosting, and XGBoost) on a 70/10/20 group split, then deploys the strongest single model. Isotonic calibration maps raw probabilities into a 0-100 risk score.",
+    body: "Training benchmarks five calibrated classifiers (logistic regression, random forest, extra trees, histogram gradient boosting, and XGBoost) on a 70/10/20 group split, then deploys the strongest single model. Probability calibration (sigmoid / isotonic) maps raw scores into a 0-100 risk score.",
   },
   {
     num: "04",
