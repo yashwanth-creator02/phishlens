@@ -5,6 +5,7 @@ import type { ModelInfo } from "@/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DebertaHybridCard } from "@/components/DebertaHybridCard";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const fmt = (v?: number) =>
@@ -38,6 +39,18 @@ export default function ModelPage() {
   }, [refreshKey, setRefreshing]);
 
   const metricEntries = model ? Object.entries(model.metrics) : [];
+  const isHybrid = model
+    ? model.n_features === 67 || Boolean(model.text_encoder)
+    : false;
+  const textEncoderLabel = model?.text_encoder?.base_model
+    ? `${model.text_encoder.base_model}${
+        model.text_encoder.max_length
+          ? ` (max_length=${model.text_encoder.max_length})`
+          : ""
+      }`
+    : isHybrid
+      ? "microsoft/deberta-v3-small"
+      : "None (65 structural features only)";
   const hasOutOfSample = Boolean(
     model?.out_of_sample && !model.data_source.startsWith("synthetic"),
   );
@@ -147,8 +160,11 @@ export default function ModelPage() {
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             <Card aria-labelledby="model-identity-heading">
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle id="model-identity-heading">Active model</CardTitle>
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {isHybrid ? "67-feature DeBERTa hybrid" : `${model.n_features}-feature classifier`}
+                </Badge>
               </CardHeader>
               <CardContent className="space-y-5">
                 <dl className="flex min-w-0 flex-col gap-2 text-sm">
@@ -169,6 +185,12 @@ export default function ModelPage() {
                   <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
                     <dt className="shrink-0 text-muted-foreground">Feature count</dt>
                     <dd className="font-mono tabular-nums">{model.n_features}</dd>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
+                    <dt className="shrink-0 text-muted-foreground">Text encoder</dt>
+                    <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
+                      {textEncoderLabel}
+                    </dd>
                   </div>
                   <div className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 border-b pb-2">
                     <dt className="shrink-0 text-muted-foreground">Trained at</dt>
@@ -587,10 +609,20 @@ export default function ModelPage() {
             </Card>
           )}
 
+          <DebertaHybridCard
+            activeIsHybrid={isHybrid}
+            textEncoder={model.text_encoder}
+          />
+
           <p className="text-xs text-muted-foreground">
-            Feature contract: training and serving use the same 65-feature vector in
-            the same order. The model registry rejects artifacts whose feature names
-            do not match the serving code.
+            Feature contract: training and serving use the same{" "}
+            <span className="font-mono">{model.n_features}</span>-feature vector in the
+            same order
+            {isHybrid
+              ? " (65 structural features across six groups plus 2 DeBERTa-v3-small NLP features)"
+              : " (65 core features; the opt-in 67-feature DeBERTa-v3-small hybrid benchmark is detailed above)"}
+            . The model registry rejects artifacts whose feature names or text-encoder
+            requirements do not match the serving code.
           </p>
         </>
       )}

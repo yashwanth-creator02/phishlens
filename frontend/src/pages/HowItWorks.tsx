@@ -10,8 +10,8 @@ const STEPS = [
   },
   {
     num: "02",
-    title: "65-Feature Vector Extraction",
-    body: "A single 65-feature vector is computed across six core groups. Training and serving share the identical feature names and order; the model registry strictly rejects mismatched artifacts.",
+    title: "65-Feature Vector Extraction (+ Opt-In DeBERTa NLP)",
+    body: "A single 65-feature vector is computed across six core groups, with an optional 7th NLP group (2 signals from fine-tuned microsoft/deberta-v3-small) in local 67-feature hybrid mode. Training and serving share the identical feature names and order; the model registry strictly rejects mismatched artifacts.",
   },
   {
     num: "03",
@@ -60,6 +60,10 @@ const GROUPS = [
     title: "6. Behavioral",
     body: "Sender history: how often this sender was seen before and how the message deviates.",
   },
+  {
+    title: "7. Text model (NLP, opt-in local)",
+    body: "Out-of-fold microsoft/deberta-v3-small probability and missing-text flag fused in the local 67-feature hybrid experiment.",
+  },
 ] as const;
 
 export default function HowItWorksPage() {
@@ -100,7 +104,7 @@ export default function HowItWorksPage() {
 
       <section className="space-y-3">
         <h2 className="font-heading text-lg font-semibold tracking-tight">
-          Six feature groups
+          Feature groups (6 core + opt-in NLP)
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map((g) => (

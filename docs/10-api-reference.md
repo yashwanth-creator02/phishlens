@@ -6,7 +6,7 @@ in `disabled` mode every call is the single dev user.
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
 | GET | `/api/health` | status, model loaded?, auth mode | `degraded` when no model |
-| GET | `/api/model` | active model: tag, algorithm, metrics, **data_source**, n_features | |
+| GET | `/api/model` | active model: tag, algorithm, metrics, **data_source**, n_features, optional `text_encoder` | `text_encoder` populated on 67-feature DeBERTa hybrid bundles |
 | POST | `/api/analyses/upload` | analyse an .eml (multipart field `file`) | 10 MB limit; 400 empty, 413 too large, 503 no model |
 | POST | `/api/baseline` | add a **known-good** email to the sender's history | no score stored |
 | GET | `/api/analyses?limit&offset` | list (newest first) | own rows only |

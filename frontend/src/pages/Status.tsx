@@ -186,6 +186,15 @@ export default function Status() {
                 <dt className="shrink-0 text-muted-foreground">Feature vector</dt>
                 <dd className="font-mono text-xs">{model.n_features} features</dd>
               </div>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <dt className="shrink-0 text-muted-foreground">Text encoder</dt>
+                <dd className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
+                  {model.text_encoder?.base_model ??
+                    (model.n_features === 67
+                      ? "microsoft/deberta-v3-small"
+                      : "None (65 structural features)")}
+                </dd>
+              </div>
               <div className="flex min-w-0 flex-col gap-1 border-b pb-2">
                 <dt className="text-muted-foreground">Data source</dt>
                 <dd className="min-w-0 text-xs [overflow-wrap:anywhere]">{model.data_source}</dd>

@@ -92,6 +92,11 @@ export interface ModelInfo {
     } | null;
     source?: string;
   } | null;
+  text_encoder?: {
+    base_model?: string;
+    max_length?: number;
+    oof_splits?: number | null;
+  } | null;
 }
 
 export interface Health {

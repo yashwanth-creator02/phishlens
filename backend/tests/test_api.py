@@ -148,6 +148,7 @@ def test_model_endpoint(client):
     assert "p_value" in m["ensemble"]["paired_vs_selected"]
     assert "fpr_0.01" in m["operating_points"]
     assert m["band_thresholds"] == {"low_max": 17, "high_min": 76}
+    assert m["text_encoder"] is None
 
 
 def test_released_model_card_reports_the_out_of_sample_measurement():

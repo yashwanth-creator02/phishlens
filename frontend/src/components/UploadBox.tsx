@@ -44,7 +44,7 @@ export default function UploadBox({ id, label, hint, onFile }: Props) {
     if (!file) return;
     setFileName(labelName ?? file.name);
     setBusy(true);
-    setBusyLabel("Extracting 65 features and scoring...");
+    setBusyLabel("Extracting features and scoring...");
     setError(null);
     try {
       await onFile(file);

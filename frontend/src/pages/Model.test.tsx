@@ -197,6 +197,38 @@ describe("ModelPage", () => {
     fireEvent.click(summary);
     expect(details).toHaveAttribute("open");
     expect(screen.getByText("f1_phish")).toBeInTheDocument();
+
+    // Semantic DeBERTa-v3-small hybrid section renders benchmark figures and local-only boundary
+    expect(screen.getByText("Semantic hybrid encoder (DeBERTa-v3-small)")).toBeInTheDocument();
+    expect(screen.getByText("Local branch only (exp/deberta-hybrid)")).toBeInTheDocument();
+    expect(screen.getByText("None (65 structural features only)")).toBeInTheDocument();
+    expect(screen.getByText(/F1 macro 0\.987/)).toBeInTheDocument();
+    expect(screen.getByText(/Recall@band 0\.788/)).toBeInTheDocument();
+    expect(screen.getByText("385.2 ms median")).toBeInTheDocument();
+  });
+
+  it("highlights active DeBERTa hybrid metadata when a 67-feature model is served", async () => {
+    vi.mocked(api.model).mockResolvedValueOnce({
+      ...fullModel,
+      version_tag: "extra_trees-corpus-20261210-s7",
+      algorithm: "extra_trees",
+      n_features: 67,
+      text_encoder: {
+        base_model: "microsoft/deberta-v3-small",
+        max_length: 256,
+        oof_splits: 3,
+      },
+    });
+    render(
+      <MemoryRouter>
+        <ModelPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("67-feature DeBERTa hybrid")).toBeInTheDocument();
+    expect(screen.getByText("Active on this server")).toBeInTheDocument();
+    expect(screen.getByText("microsoft/deberta-v3-small (max_length=256)")).toBeInTheDocument();
+    expect(screen.getByText(/2 DeBERTa-v3-small NLP features/i)).toBeInTheDocument();
   });
 
   it("shows synthetic warning and hides out-of-sample table for demo models", async () => {

@@ -166,4 +166,5 @@ def model_info(bundle: ModelBundle = Depends(active_model), settings: Settings =
                      candidates=m.get("candidates"), ensemble=m.get("ensemble"),
                      operating_points=m.get("operating_points"),
                      band_thresholds={"low_max": settings.band_low_max, "high_min": settings.band_high_min},
-                     out_of_sample=m.get("out_of_sample"))
+                     out_of_sample=m.get("out_of_sample"),
+                     text_encoder=m.get("text_encoder"))

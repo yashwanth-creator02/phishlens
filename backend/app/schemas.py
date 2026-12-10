@@ -84,6 +84,8 @@ class ModelInfo(BaseModel):
     # Measured on mail outside the training corpora. The model card shows it beside the training
     # test-split figures, because those describe the corpus, not real mail.
     out_of_sample: dict | None = None
+    # Opt-in local transformer encoder metadata (only present on 67-feature hybrid artifacts).
+    text_encoder: dict | None = None
 
 
 class AliasOut(BaseModel):
