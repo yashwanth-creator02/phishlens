@@ -128,8 +128,8 @@ def audit(model_dir: Path, domains: set[str], tokens: set[str] | None = None,
         # Evaluation-only member models live under members/ and are never copied into release/model/.
         if not include_members and "members" in rel.parts:
             continue
-        # Pretrained tokenizer vocabularies contain common English subwords; still audit config.json.
-        if not include_text_encoder and "text_encoder" in rel.parts and path.name != "config.json":
+        # Pretrained/public-corpus text_encoder files are never copied into release/model/.
+        if not include_text_encoder and "text_encoder" in rel.parts:
             continue
         checked.append(path.name)
         blob = path.read_bytes()
